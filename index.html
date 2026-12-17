@@ -715,6 +715,12 @@
     .paged[data-page="matin"] #departTime{font-size:30px}
     .paged[data-page="trajet"] #departTime{font-size:34px}
   }
+
+  /* Portrait plein écran : cartes empilées, pas de grille écrasée */
+  body.fs main:not(.paged){height:auto;overflow-y:auto}
+  .route-time .arr{white-space:normal}
+  .route-opt{min-width:0}
+  .route-badges{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -1046,7 +1052,8 @@
 
  /* ---------- Plein écran, paysage verrouillé, écran allumé ---------- */
  function pagedMode(){
-  return document.body.classList.contains("fs")||matchMedia("(orientation:landscape) and (max-width:1000px)").matches;
+  return matchMedia("(orientation:landscape)").matches&&
+   (document.body.classList.contains("fs")||matchMedia("(max-width:1000px)").matches);
  }
  function syncPaged(){$("dashboard").classList.toggle("paged",pagedMode());}
  addEventListener("resize",syncPaged);
