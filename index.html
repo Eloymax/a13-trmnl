@@ -1,250 +1,193 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f7f7f4">
-  <meta name="description" content="Tableau de bord monochrome personnel">
-  <link rel="manifest" href="./manifest.webmanifest">
-  <title>Tableau A13</title>
-  <style>
-    /* Design copié de l'objet TRMNL OG (photos produit) :
-       cadre noir, écran e-ink blanc cassé, 4 niveaux de gris,
-       vues séparées par des pointillés, barre de titre tramée en bas,
-       grandes valeurs fines avec libellé dessous et barre méta tramée. */
-    :root{color-scheme:light;--paper:#f4f4f0;--ink:#111;--gray:#555;--dot:#8a8a84;--frame:#141414}
-    *{box-sizing:border-box}
-    body{margin:0;background:#e8e8e5;color:var(--ink);font:16px/1.35 "Helvetica Neue",Helvetica,Arial,sans-serif}
-    header{display:none}
-    .toolbar{padding:10px 12px 2px;display:flex;gap:8px;flex-wrap:wrap}
-    button,input{font:inherit;border:1.5px solid var(--ink);border-radius:0;padding:9px;background:var(--paper);color:var(--ink)}
-    .toolbar button{background:transparent;color:#222;border-color:#999;font-size:13px;padding:6px 12px}
-    button{cursor:pointer;font-weight:600} button.primary{background:var(--ink);color:var(--paper)}
-    input{width:100%;margin:4px 0 8px;background:#fff} label{font-size:13px;font-weight:600;display:block;margin-top:8px}
-    .row{display:flex;gap:7px;align-items:center}.row>*{flex:1}
-    .hidden{display:none!important}.status{font-size:12px;margin-top:8px;color:var(--gray)}
-    /* L'écran e-ink dans son cadre */
-    main{margin:16px;padding:0;background:#fbfbf8;box-shadow:0 0 0 14px #f7f7f4,0 20px 45px rgba(0,0,0,.20),inset 0 0 0 1px #d9d9d4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
-    .card{position:relative;border:0;border-right:1px dotted var(--dot);border-bottom:1px dotted var(--dot);border-radius:0;box-shadow:none;background:transparent;padding:24px 26px 0;min-height:190px;display:flex;flex-direction:column;overflow:hidden}
-    .wide{grid-column:1/-1}
-    /* Barre de titre TRMNL : en bas de la vue, fond tramé en points */
-    .screen-card .section{order:99;margin:auto 0 14px;padding:8px 12px;background:#e7e7e2;border-radius:5px;font-size:14px;font-weight:500;letter-spacing:.2px}
-    .screen-card .section::before{content:"";display:inline-block;width:13px;height:13px;margin-right:9px;vertical-align:-2px;border:2px solid #111;border-radius:3px;background:linear-gradient(#111 0 0) center/7px 2px no-repeat}
-    #settings .section{font-size:13px;text-transform:uppercase;letter-spacing:2px;font-weight:700;border-bottom:1px dotted var(--dot);padding-bottom:8px;margin-bottom:12px}
-    .big{font-size:clamp(52px,8vw,92px);font-weight:400;letter-spacing:-3px;line-height:1}
-    .muted{color:#333;font-size:14px}
-    .label{font-size:15px;color:#222}
-    /* Barre méta tramée à gauche d'une valeur, comme sur les écrans TRMNL */
-    .meta{position:relative;padding-left:16px}
-    .meta::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:6px;background-image:radial-gradient(#9a9a94 .9px,transparent 1px);background-size:3px 3px}
-    .weather-main{display:flex;align-items:center;gap:26px;flex:1;padding-bottom:20px}
-    #weatherIcon{flex:0 0 auto;width:clamp(90px,16vw,150px);height:clamp(90px,16vw,150px)}
-    #weatherIcon svg{width:100%;height:100%;display:block}
-    .task{display:flex;gap:10px;align-items:center;padding:10px 0 10px 14px;border-bottom:1px dotted var(--dot);position:relative}
-    .task::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:5px;background-image:radial-gradient(#9a9a94 .9px,transparent 1px);background-size:3px 3px}
-    .task span{flex:1}.done{text-decoration:line-through;color:#777}
-    .task input[type=checkbox]{accent-color:#111;width:18px;height:18px}
-    #agendaEvents .task strong{font-weight:600;white-space:nowrap}
-    .transport-line{display:inline-block;border:1px solid #111;padding:5px 8px;margin:3px;font-weight:bold}
-
-    .pill{flex:0 0 auto;background:#111;color:#fff;border-radius:3px;padding:2px 7px;font-size:11px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
-    .pill.gray{background:#8a8a84}
-    .item-title{font-weight:700;font-size:16px;line-height:1.25}
-    .item-meta{font-size:12.5px;color:#666;margin-top:2px}
-    .task .item-body{flex:1;min-width:0}
-    /* Mentions TRMNL gravées dans le cadre inférieur */
-    footer{text-align:center;padding:10px 12px 16px;color:#8a8a84;font-size:15px;font-weight:700;letter-spacing:4px}
-    #screenCounter{display:none}
-    @media(max-width:640px){main{grid-template-columns:1fr}.wide{grid-column:auto}.card{border-right:0}}
-    @media(min-width:1000px){main{max-width:1180px;margin:14px auto}}
-    /* Mode écran paysage (A13) : une vue plein écran, comme une page TRMNL */
-    @media (orientation:landscape) and (max-width:1000px){
-      body{width:100vw;height:100vh;overflow:hidden}
-      .toolbar{display:none}
-      main{width:calc(100vw - 28px);height:calc(100vh - 64px);max-width:none;margin:14px 14px 0;box-shadow:0 0 0 10px #f7f7f4,0 14px 34px rgba(0,0,0,.20),inset 0 0 0 1px #d9d9d4;padding:0;display:block;overflow:hidden}
-      main>.screen-card{display:none;width:100%;height:100%;min-height:0;border:0;padding:30px 36px 0}
-      main>.screen-card::after{content:"";position:absolute;inset:9px;border:1px dotted #cfcfc9;pointer-events:none}
-      main>.screen-card.is-active{display:flex;flex-direction:column;animation:eink .45s steps(2,end)}
-      main>.screen-card .section{margin:auto 0 16px;padding:9px 14px;font-size:15px}
-      main>.screen-card #agendaEvents,main>.screen-card #taskList{overflow:hidden;font-size:17px}
-      #metroCard iframe{flex:1 1 auto;width:100%;height:auto!important;min-height:0;margin-bottom:14px}
-      #metroCard p{margin:0 0 12px;font-size:11px}
-      #classStatus{margin-bottom:10px}
-      .big{font-size:clamp(72px,15vh,120px)}
-      #weatherIcon{width:clamp(120px,34vh,190px);height:clamp(120px,34vh,190px)}
-      footer{height:50px;padding:14px 12px 0}
-      #screenCounter{display:block;position:fixed;right:26px;bottom:66px;font-size:11px;letter-spacing:1px;color:#666;z-index:2}
-    }
-
-    /* Plein écran téléphone : une seule vue à la fois, cadre TRMNL conservé */
-    body.fs{width:100dvw;height:100dvh;overflow:hidden;background:#e8e8e5}
-    body.fs .toolbar,body.fs #settings{display:none!important}
-    body.fs main{width:calc(100dvw - 28px);height:calc(100dvh - 64px);max-width:none;margin:14px 14px 0;padding:0;display:block;overflow:hidden}
-    body.fs main>.screen-card{display:none;width:100%;height:100%;min-height:0;border:0;padding:30px 36px 0}
-    body.fs main>.screen-card::after{content:"";position:absolute;inset:9px;border:1px dotted #cfcfc9;pointer-events:none}
-    body.fs main>.screen-card.is-active{display:flex;flex-direction:column;animation:eink .45s steps(2,end)}
-    body.fs main>.screen-card .section{margin:auto 0 16px;padding:9px 14px;font-size:15px}
-    body.fs main>.screen-card #agendaEvents,body.fs main>.screen-card #taskList{overflow:hidden;font-size:17px}
-    body.fs #metroCard iframe{flex:1 1 auto;width:100%;height:auto!important;min-height:0;margin-bottom:14px}
-    body.fs #metroCard p{margin:0 0 12px;font-size:11px}
-    body.fs #classStatus{margin-bottom:10px}
-    body.fs .big{font-size:clamp(72px,15vh,120px)}
-    body.fs #weatherIcon{width:clamp(120px,34vh,190px);height:clamp(120px,34vh,190px)}
-    body.fs footer{height:50px;padding:14px 12px 0}
-    body.fs #screenCounter{display:block;position:fixed;right:26px;bottom:66px;font-size:11px;letter-spacing:1px;color:#666;z-index:2}
-    /* Nuit : écran assombri, comme un e-ink sans lumière */
-    body.night main{background:#e3e3de}
-    body.night main>.screen-card{opacity:.72}
-
-
-    #agendaEvents .item-title{font-size:19px}
-    #agendaEvents .task{padding-top:14px;padding-bottom:14px}
-    body.fs #agendaEvents .item-title{font-size:clamp(22px,4.5vh,30px)}
-    body.fs #agendaEvents .item-meta{font-size:15px;margin-top:4px}
-    body.fs #agendaEvents .pill{font-size:14px;padding:4px 10px}
-    @media (orientation:landscape) and (max-width:1000px){
-      #agendaEvents .item-title{font-size:clamp(22px,4.5vh,30px)}
-      #agendaEvents .item-meta{font-size:15px}
-    }
-    /* Glisser (swipe) entre les vues, comme dans une appli */
-    body.fs main{touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
-    @media (orientation:landscape) and (max-width:1000px){main{touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}}
-    /* Voile transparent sur Léon : le glisser marche aussi sur l'écran métro */
-    #metroCard .leon-wrap{position:relative;flex:1 1 auto;display:flex;min-height:0}
-    #metroCard .leon-shield{position:absolute;inset:0;z-index:1}
-    /* Points de pagination sous la vue, façon appli */
-    #dots{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:66px;gap:6px;z-index:2}
-    body.fs #dots{display:flex}
-    @media (orientation:landscape) and (max-width:1000px){#dots{display:flex}}
-    #dots span{width:7px;height:7px;border-radius:50%;background:#c9c9c3}
-    #dots span.on{background:#111}
-
-    /* Affichage épuré : rien sous les vues, aucun texte superflu */
-    .screen-card .section{display:none!important}
-    #screenCounter,#dots,footer{display:none!important}
-    main>.screen-card::after,body.fs main>.screen-card::after{display:none!important}
-    #metroCard p,#classStatus{display:none!important}
-    /* Léon : panneau seul, en couleurs, config du dessous masquée.
-       Le panneau Léon fait ~1,43:1 ; l'iframe est taillée à ce ratio,
-       donc la configuration sous le panneau n'apparaît jamais. */
-    #metroCard{padding:14px}
-    #metroCard .leon-wrap{flex:1 1 auto;align-items:center;justify-content:center;background:#fff;overflow:hidden}
-    #metroCard iframe{filter:none;width:min(100%,calc((100dvh - 150px)*1.43));height:auto!important;aspect-ratio:1.43;flex:0 0 auto;background:#fff}
-    @media (orientation:portrait){#metroCard iframe{width:100%}}
-
-    /* Départs métro : tous ceux des 20 prochaines minutes, par sens, en couleurs */
-    #departures{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
-    .dep-head{display:flex;align-items:center;gap:12px;padding:4px 2px 12px}
-    .line-badge{background:#c49102;color:#fff;font-weight:800;font-size:20px;line-height:1;padding:7px 11px;border-radius:6px}
-    .dep-station{font-weight:700;font-size:19px}
-    .dep-cols{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:0;min-height:0}
-    .dep-col{padding:0 18px}
-    .dep-col:first-child{border-right:1px dotted #b9b9b2;padding-left:2px}
-    .dep-dest{font-size:14px;color:#444;margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .dep-dest b{color:#111;font-size:16px}
-    .dep-row{display:flex;align-items:baseline;gap:14px;padding:9px 0;border-bottom:1px dotted #c9c9c2}
-    .dep-min{font-size:clamp(30px,6vh,44px);font-weight:700;letter-spacing:-1px;min-width:2.6em}
-    .dep-min small{font-size:.45em;font-weight:600;letter-spacing:0}
-    .dep-time{color:#555;font-size:16px}
-    .dep-row.soon .dep-min{color:#b3261e}
-    @media (orientation:portrait){.dep-cols{grid-template-columns:1fr}.dep-col{padding:0 2px}.dep-col:first-child{border-right:0}}
-
-    /* ===== Design téléphone v2 : cartes douces, couleurs, pages multi-infos ===== */
-    body{background:#ece9e1}
-    main{background:transparent;box-shadow:none;gap:12px;padding:4px 12px 12px;margin:0}
-    .card{background:#fff;border:0;border-radius:22px;box-shadow:0 6px 24px rgba(60,50,30,.10);padding:20px 22px;min-height:0}
-    .toolbar button{border-radius:999px;background:#fff;border-color:transparent;color:#222;box-shadow:0 2px 10px rgba(60,50,30,.10);padding:8px 16px}
-    #settings{border-radius:22px}
-    /* Météo en dégradé selon le temps */
-    #weatherCard{color:#fff;background:linear-gradient(155deg,#6aa9e8,#a8cdf0 55%,#f7d9a8)}
-    #weatherCard[data-cond="rain"]{background:linear-gradient(155deg,#5b7a99,#93a9bd)}
-    #weatherCard[data-cond="cloud"]{background:linear-gradient(155deg,#8fa3b8,#c3cedb)}
-    #weatherCard[data-cond="snow"]{background:linear-gradient(155deg,#a8c4de,#e8f1f8)}
-    #weatherCard[data-cond="storm"]{background:linear-gradient(155deg,#3d4a6b,#6b7ba3)}
-    #weatherCard[data-cond="night"]{background:linear-gradient(155deg,#1d2a4a,#3a4a75)}
-    #weatherCard .label{color:rgba(255,255,255,.92);font-size:16px}
-    #weatherCard .big{font-weight:700;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.15)}
-    #weatherCard .meta::before{background-image:radial-gradient(rgba(255,255,255,.85) .9px,transparent 1px)}
-    #weatherIcon{background:rgba(255,255,255,.72);border-radius:50%;padding:16px;box-shadow:0 6px 18px rgba(0,0,0,.12)}
-    .weather-main{padding-bottom:0;gap:20px}
-    /* Agenda doux */
-    #agendaEvents .task{border-bottom:1px solid #f0ede4;padding-left:0}
-    #agendaEvents .task::before{display:none}
-    #agendaEvents .pill{background:#2f6f4e;border-radius:999px;padding:4px 11px}
-    #agendaEvents .item-meta{color:#8a8578}
-    /* Métro doux */
-    #metroCard{padding:18px 20px}
-    .dep-row{border-bottom:1px solid #f0ede4}
-    .dep-col:first-child{border-right:1px solid #f0ede4}
-    .line-badge{border-radius:8px}
-
-    body.fs main{display:grid;gap:12px;padding:12px;margin:0;width:100dvw;height:100dvh;max-width:none;background:transparent;box-shadow:none;overflow:hidden}
-    body.fs #agendaCard,body.fs #weatherCard,body.fs #metroCard{display:flex!important;width:auto;height:auto;min-height:0}
-    body.fs main[data-page="jour"]{grid-template-columns:1.12fr .88fr;grid-template-rows:44% 56%;grid-template-areas:"agenda weather" "agenda metro"}
-    body.fs main[data-page="trajet"]{grid-template-columns:1.28fr .72fr;grid-template-rows:1fr;grid-template-areas:"metro weather"}
-    body.fs main[data-page="meteo"]{grid-template-columns:.92fr 1.08fr;grid-template-rows:1fr;grid-template-areas:"weather agenda"}
-    body.fs main[data-page="jour"] #agendaCard,body.fs main[data-page="meteo"] #agendaCard{grid-area:agenda}
-    body.fs main[data-page="jour"] #weatherCard,body.fs main[data-page="trajet"] #weatherCard,body.fs main[data-page="meteo"] #weatherCard{grid-area:weather}
-    body.fs main[data-page="jour"] #metroCard,body.fs main[data-page="trajet"] #metroCard{grid-area:metro}
-    body.fs main[data-page="jour"] #metroCard .dep-min{font-size:25px;min-width:2.2em}
-    body.fs main[data-page="jour"] #metroCard .dep-row{padding:5px 0}
-    body.fs main[data-page="jour"] #metroCard .dep-head{padding-bottom:6px}
-    body.fs main[data-page="jour"] #weatherIcon,body.fs main[data-page="trajet"] #weatherIcon{width:76px;height:76px}
-    body.fs main[data-page="jour"] #weatherCard .big,body.fs main[data-page="trajet"] #weatherCard .big{font-size:54px}
-    body.fs main[data-page="meteo"] #weatherIcon{width:150px;height:150px}
-    body.fs main[data-page="meteo"] #weatherCard .big{font-size:104px}
-    body.fs main[data-page="trajet"] #agendaCard,body.fs main[data-page="meteo"] #metroCard{display:none!important}
-    
-    @media (orientation:landscape) and (max-width:1000px){
-
-     main{display:grid;gap:12px;padding:12px;margin:0;width:100dvw;height:100dvh;max-width:none;background:transparent;box-shadow:none;overflow:hidden}
-     #agendaCard, #weatherCard, #metroCard{display:flex!important;width:auto;height:auto;min-height:0}
-     main[data-page="jour"]{grid-template-columns:1.12fr .88fr;grid-template-rows:44% 56%;grid-template-areas:"agenda weather" "agenda metro"}
-     main[data-page="trajet"]{grid-template-columns:1.28fr .72fr;grid-template-rows:1fr;grid-template-areas:"metro weather"}
-     main[data-page="meteo"]{grid-template-columns:.92fr 1.08fr;grid-template-rows:1fr;grid-template-areas:"weather agenda"}
-     main[data-page="jour"] #agendaCard, main[data-page="meteo"] #agendaCard{grid-area:agenda}
-     main[data-page="jour"] #weatherCard, main[data-page="trajet"] #weatherCard, main[data-page="meteo"] #weatherCard{grid-area:weather}
-     main[data-page="jour"] #metroCard, main[data-page="trajet"] #metroCard{grid-area:metro}
-     main[data-page="jour"] #metroCard .dep-min{font-size:25px;min-width:2.2em}
-     main[data-page="jour"] #metroCard .dep-row{padding:5px 0}
-     main[data-page="jour"] #metroCard .dep-head{padding-bottom:6px}
-     main[data-page="jour"] #weatherIcon, main[data-page="trajet"] #weatherIcon{width:76px;height:76px}
-     main[data-page="jour"] #weatherCard .big, main[data-page="trajet"] #weatherCard .big{font-size:54px}
-     main[data-page="meteo"] #weatherIcon{width:150px;height:150px}
-     main[data-page="meteo"] #weatherCard .big{font-size:104px}
-     main[data-page="trajet"] #agendaCard, main[data-page="meteo"] #metroCard{display:none!important}
-    
-    }
-    /* Flash de rafraîchissement e-ink au changement de vue */
-    @keyframes eink{0%{filter:invert(1)}45%{filter:invert(0)}}
-    @media (prefers-reduced-motion:reduce){main>.screen-card.is-active{animation:none}}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f7f4">
+<meta name="description" content="Tableau A13 — écran personnel façon TRMNL">
+<link rel="manifest" href="./manifest.webmanifest">
+<title>Tableau A13</title>
+<style>
+  /* ===== Design TRMNL : e-ink, noir/blanc/gris, pointillés, barres de titre tramées ===== */
+  :root{--paper:#f4f4f0;--ink:#111;--gray:#555;--dot:#9a9a94;--frame:#f7f7f4}
+  *{box-sizing:border-box}
+  body{margin:0;background:#e8e8e5;color:var(--ink);font:16px/1.35 "Helvetica Neue",Helvetica,Arial,sans-serif}
+  .hidden{display:none!important}
+  .toolbar{padding:12px 14px 4px;display:flex;gap:8px;flex-wrap:wrap}
+  .toolbar button{font:inherit;font-size:13px;font-weight:600;border:1.5px solid #111;border-radius:0;padding:7px 14px;background:var(--paper);color:#111;cursor:pointer}
+  .toolbar button.primary{background:#111;color:var(--paper)}
+  /* L'écran dans son cadre blanc */
+  main{margin:16px;background:var(--paper);box-shadow:0 0 0 14px var(--frame),0 20px 45px rgba(0,0,0,.20);display:grid;grid-template-columns:1fr 1fr;gap:0}
+  .card{position:relative;display:flex;flex-direction:column;padding:24px 26px 0;border-right:1px dotted var(--dot);border-bottom:1px dotted var(--dot);overflow:hidden;min-height:210px;background:transparent}
+  /* Barre de titre TRMNL, en bas de chaque carte, fond tramé */
+  .titlebar{order:99;margin:auto -26px 0;padding:7px 26px;background-color:#e4e4df;background-image:radial-gradient(#a3a39c .7px,transparent .8px);background-size:4px 4px;font-size:14px;font-weight:500;display:flex;justify-content:space-between;gap:12px}
+  .titlebar .instance{color:#444}
+  .big{font-size:clamp(52px,8vw,92px);font-weight:400;letter-spacing:-3px;line-height:1}
+  .label{font-size:15px;color:#222}
+  .muted{color:#444;font-size:14px}
+  /* Barre méta tramée à gauche d'une valeur */
+  .meta{position:relative;padding-left:16px}
+  .meta::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:6px;background-image:radial-gradient(#9a9a94 .9px,transparent 1px);background-size:3px 3px}
+  .row-values{display:flex;gap:34px;flex-wrap:wrap}
+  .value{font-size:30px;font-weight:500;letter-spacing:-.5px;line-height:1.1}
+  /* Barre de progression rayée, comme l'écran TRMNL d'origine */
+  .progress{height:44px;margin:16px 0 20px;background:repeating-linear-gradient(90deg,#c9c9c3 0 3px,transparent 3px 6px);position:relative}
+  .progress>i{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(90deg,#111 0 3px,transparent 3px 6px)}
+  /* Horloge */
+  #clock{font-size:clamp(72px,13vw,150px);font-weight:400;letter-spacing:-4px;line-height:1}
+  /* Météo */
+  .weather-main{display:flex;align-items:center;gap:26px;flex:1;padding-bottom:18px}
+  #weatherIcon{flex:0 0 auto;width:clamp(90px,16vw,150px);height:clamp(90px,16vw,150px)}
+  #weatherIcon svg{width:100%;height:100%;display:block}
+  .hourly{display:grid;grid-template-columns:repeat(6,1fr);gap:0;padding-bottom:18px}
+  .hourly div{text-align:center;padding:10px 2px;border-left:1px dotted var(--dot)}
+  .hourly div:first-child{border-left:0}
+  .hourly .h{font-size:13px;color:#555}
+  .hourly .t{font-size:24px;font-weight:600}
+  /* Agenda : titre gras, heure en étiquette noire, méta grise */
+  .item{display:flex;gap:12px;align-items:flex-start;padding:12px 0 12px 14px;border-bottom:1px dotted var(--dot);position:relative}
+  .item::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:5px;background-image:radial-gradient(#9a9a94 .9px,transparent 1px);background-size:3px 3px}
+  .item-body{flex:1;min-width:0}
+  .item-title{font-weight:700;font-size:19px;line-height:1.25}
+  .item-meta{font-size:13px;color:#666;margin-top:2px}
+  .pill{flex:0 0 auto;background:#111;color:#fff;border-radius:3px;padding:3px 8px;font-size:12px;font-weight:700;white-space:nowrap}
+  /* Métro : en couleurs, départs des 20 prochaines minutes */
+  #departures{flex:1;display:flex;flex-direction:column;min-height:0}
+  .dep-head{display:flex;align-items:center;gap:12px;padding-bottom:10px}
+  .line-badge{background:#c49102;color:#fff;font-weight:800;font-size:20px;line-height:1;padding:7px 11px;border-radius:6px}
+  .dep-station{font-weight:700;font-size:19px}
+  .dep-cols{flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:0}
+  .dep-col{padding:0 18px}
+  .dep-col:first-child{border-right:1px dotted var(--dot);padding-left:0}
+  .dep-dest{font-size:14px;color:#444;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dep-dest b{color:#111;font-size:16px}
+  .dep-row{display:flex;align-items:baseline;gap:14px;padding:8px 0;border-bottom:1px dotted #c9c9c2}
+  .dep-min{font-size:clamp(28px,5.5vh,42px);font-weight:700;letter-spacing:-1px;min-width:2.6em}
+  .dep-min small{font-size:.45em;font-weight:600}
+  .dep-time{color:#555;font-size:16px}
+  .dep-row.soon .dep-min{color:#b3261e}
+  #metroCard .leon-wrap{position:relative;flex:1;display:flex;min-height:0;align-items:center;justify-content:center}
+  #metroCard iframe{width:min(100%,calc((100dvh - 150px)*1.43));height:auto;aspect-ratio:1.43;border:0;background:#fff}
+  #metroCard .leon-shield{position:absolute;inset:0;z-index:1}
+  footer{text-align:center;padding:10px 12px 16px;color:#8a8a84;font-size:15px;font-weight:700;letter-spacing:4px}
+  /* Réglages */
+  #settings{margin:16px;background:var(--paper);box-shadow:0 0 0 14px var(--frame),0 20px 45px rgba(0,0,0,.20);padding:24px 26px}
+  #settings .section{font-size:13px;text-transform:uppercase;letter-spacing:2px;font-weight:700;border-bottom:1px dotted var(--dot);padding-bottom:8px;margin-bottom:12px}
+  #settings label{font-size:13px;font-weight:600;display:block;margin-top:10px}
+  #settings input{font:inherit;width:100%;margin:4px 0 8px;border:1.5px solid #111;border-radius:0;padding:9px;background:#fff;color:#111}
+  #settings button{font:inherit;font-weight:600;border:1.5px solid #111;border-radius:0;padding:9px 14px;background:var(--paper);color:#111;cursor:pointer}
+  #settings button.primary{background:#111;color:var(--paper)}
+  #settings .row{display:flex;gap:7px}#settings .row>*{flex:1}
+  .status{font-size:12px;margin-top:8px;color:#555}
+  .feed-row{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dotted var(--dot)}
+  .feed-row span{flex:1}.feed-row input{width:auto!important}
+  @media(max-width:640px){main{grid-template-columns:1fr}.dep-cols{grid-template-columns:1fr}.dep-col{padding:0}.dep-col:first-child{border-right:0}}
+  /* ===== Plein écran / paysage : pages multi-infos façon mashup TRMNL ===== */
+  body.fs{width:100dvw;height:100dvh;overflow:hidden}
+  body.fs .toolbar,body.fs #settings,body.fs footer{display:none!important}
+  body.fs main,main.paged{margin:14px;width:calc(100dvw - 28px);height:calc(100dvh - 64px);touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+  body.fs footer{display:block!important;height:50px;padding:14px 12px 0}
+  .paged .card{display:none;min-height:0}
+  .paged[data-page="jour"]{grid-template-columns:1.12fr .88fr;grid-template-rows:46% 54%;grid-template-areas:"agenda weather" "agenda metro"}
+  .paged[data-page="trajet"]{grid-template-columns:1.3fr .7fr;grid-template-rows:1fr;grid-template-areas:"metro clock"}
+  .paged[data-page="meteo"]{grid-template-columns:.95fr 1.05fr;grid-template-rows:58% 42%;grid-template-areas:"weather forecast" "weather info"}
+  .paged[data-page="horloge"]{grid-template-columns:1.1fr .9fr;grid-template-rows:1fr;grid-template-areas:"clock info"}
+  .paged[data-page="jour"] #agendaCard{display:flex;grid-area:agenda}
+  .paged[data-page="jour"] #weatherCard{display:flex;grid-area:weather}
+  .paged[data-page="jour"] #metroCard{display:flex;grid-area:metro}
+  .paged[data-page="trajet"] #metroCard{display:flex;grid-area:metro}
+  .paged[data-page="trajet"] #clockCard{display:flex;grid-area:clock}
+  .paged[data-page="meteo"] #weatherCard{display:flex;grid-area:weather}
+  .paged[data-page="meteo"] #forecastCard{display:flex;grid-area:forecast}
+  .paged[data-page="meteo"] #infoCard{display:flex;grid-area:info}
+  .paged[data-page="horloge"] #clockCard{display:flex;grid-area:clock}
+  .paged[data-page="horloge"] #infoCard{display:flex;grid-area:info}
+  .paged[data-page="jour"] #weatherIcon{width:76px;height:76px}
+  .paged[data-page="jour"] #weatherCard .big{font-size:54px}
+  .paged[data-page="jour"] #metroCard .dep-min{font-size:25px;min-width:2.2em}
+  .paged[data-page="jour"] #metroCard .dep-row{padding:5px 0}
+  .paged[data-page="meteo"] #weatherIcon{width:150px;height:150px}
+  .paged[data-page="meteo"] #weatherCard .big{font-size:104px}
+  .paged #agendaEvents,.paged #taskList{overflow:hidden}
+  body.night main{background:#e3e3de}
+  body.night .card{opacity:.75}
+  @keyframes eink{0%{filter:invert(1)}45%{filter:invert(0)}}
+  .paged .card{animation:eink .45s steps(2,end)}
+  @media (prefers-reduced-motion:reduce){.paged .card{animation:none}}
+</style>
 </head>
 <body>
-<header>
-  <div><h1>TABLEAU A13</h1><div class="muted">TABLEAU DE BORD PERSONNEL</div></div>
-  <div class="date"><div id="clock" class="big" style="font-size:25px">--:--</div><div id="today"></div></div>
-</header>
 <div class="toolbar">
   <button id="refreshBtn">Actualiser</button>
   <button id="settingsBtn">Réglages</button>
-  <button id="displayBtn">Plein écran</button>
+  <button id="displayBtn" class="primary">Plein écran</button>
   <button id="logoutBtn" class="hidden">Déconnexion</button>
 </div>
-<main id="dashboard">
-  <section id="weatherCard" class="card screen-card"><div class="weather-main"><div id="weatherIcon" aria-hidden="true"></div><div class="meta"><div id="weather" class="big">—°</div><div id="weatherDesc" class="label">Chargement…</div><div id="weatherExtra" class="label"></div></div></div><div class="section">Météo · Boulogne-Billancourt</div></section>
-  <section class="card metro-card screen-card" id="metroCard"><div class="section" id="metroHeading">Métro 10 · Boulogne–Jean Jaurès</div><div id="classStatus" class="muted">Détection de tes heures de cours…</div><div id="departures"><div class="muted">Chargement des départs…</div></div><div class="leon-wrap" style="display:none"><iframe title="Départs métro 10 à Boulogne–Jean Jaurès" src="https://departs.leon.gp/screen/?screenId=metro&amp;stopId=fr-idf_IDFM:71147&amp;lineId=fr-idf_IDFM:C01380" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:420px;border:0;background:#fff"></iframe><div class="leon-shield" aria-hidden="true"></div></div><p class="muted">Affichage fourni par <a href="https://departs.leon.gp/" target="_blank" rel="noopener">Léon</a>.</p></section>
-  <section id="agendaCard" class="card wide screen-card"><div class="section">Agenda · 3 prochains événements</div><div id="agendaEvents" class="muted">Connecte-toi et ajoute un flux iCal dans les réglages.</div></section>
-  <section id="tasksCard" class="card screen-card" style="display:none"><div class="section">À faire</div><div id="taskList"><div class="muted">Connecte-toi pour synchroniser tes tâches.</div></div></section>
-  <section id="newsCard" class="card screen-card" style="display:none"><div class="section">Actualités</div><div class="muted">Le bloc actualités sera activé après le paramétrage des sources.</div></section>
-  <section id="systemCard" class="card screen-card" style="display:none"><div class="section">Système</div><div id="systemStatus" class="muted">Application prête à configurer.</div><div id="lastUpdate" class="muted"></div></section>
-  <div id="screenCounter">1 / 6</div><div id="dots" aria-hidden="true"></div>
+
+<main id="dashboard" data-page="jour">
+  <section id="clockCard" class="card">
+    <div class="meta" style="margin-top:auto">
+      <div id="clock">--:--</div>
+      <div id="today" class="label"></div>
+    </div>
+    <div style="margin-top:auto"></div>
+    <div class="titlebar"><span>Horloge</span><span class="instance" id="clockInstance"></span></div>
+  </section>
+
+  <section id="weatherCard" class="card">
+    <div class="weather-main">
+      <div id="weatherIcon" aria-hidden="true"></div>
+      <div class="meta">
+        <div id="weather" class="big">—°</div>
+        <div id="weatherDesc" class="label">Chargement…</div>
+        <div id="weatherExtra" class="label"></div>
+      </div>
+    </div>
+    <div class="titlebar"><span>Météo</span><span class="instance" id="weatherCity">Boulogne-Billancourt</span></div>
+  </section>
+
+  <section id="forecastCard" class="card">
+    <div class="row-values" style="padding-bottom:6px">
+      <div class="meta"><div class="value" id="sunrise">—</div><div class="label">Lever du soleil</div></div>
+      <div class="meta"><div class="value" id="sunset">—</div><div class="label">Coucher du soleil</div></div>
+      <div class="meta"><div class="value" id="humidity">—</div><div class="label">Humidité</div></div>
+    </div>
+    <div class="hourly" id="hourly"></div>
+    <div class="titlebar"><span>Prochaines heures</span><span class="instance">Open-Meteo</span></div>
+  </section>
+
+  <section id="agendaCard" class="card">
+    <div id="agendaEvents" class="muted">Connectez-vous et ajoutez un flux iCal dans les réglages.</div>
+    <div class="titlebar"><span>Agenda</span><span class="instance">3 prochains événements</span></div>
+  </section>
+
+  <section id="metroCard" class="card">
+    <div id="departures"><div class="muted">Chargement des départs…</div></div>
+    <div class="leon-wrap" style="display:none">
+      <iframe title="Départs métro 10 à Boulogne–Jean Jaurès" src="https://departs.leon.gp/screen/?screenId=metro&amp;stopId=fr-idf_IDFM:71147&amp;lineId=fr-idf_IDFM:C01380" loading="lazy" referrerpolicy="no-referrer"></iframe>
+      <div class="leon-shield" aria-hidden="true"></div>
+    </div>
+    <div class="titlebar"><span>Métro 10</span><span class="instance">20 prochaines minutes</span></div>
+  </section>
+
+  <section id="infoCard" class="card">
+    <div class="row-values">
+      <div class="meta"><div class="value" id="dayPct">—</div><div class="label">Journée écoulée</div></div>
+      <div class="meta"><div class="value" id="yearPct">—</div><div class="label" id="yearLabel">Année</div></div>
+      <div class="meta"><div class="value" id="battery">—</div><div class="label">Batterie</div></div>
+    </div>
+    <div class="progress"><i id="dayBar" style="width:0%"></i></div>
+    <div class="meta"><div class="value" id="nextEventIn">—</div><div class="label" id="nextEventName">Prochain événement</div></div>
+    <div class="titlebar"><span>Journée</span><span class="instance" id="infoInstance"></span></div>
+  </section>
 </main>
-<section id="settings" class="card wide hidden" style="margin:12px;max-width:876px">
+<footer>TRMNL</footer>
+
+<section id="settings" class="hidden">
   <div class="section">Configuration</div>
   <div id="authArea">
-    <p class="muted">Connecte ton compte Supabase pour synchroniser les réglages et les tâches entre le Galaxy A13 et le S24 FE.</p>
-    <label>Adresse e-mail</label><input id="email" type="email" autocomplete="email" placeholder="toi@exemple.fr">
+    <p class="muted">Connectez votre compte Supabase pour synchroniser les réglages entre le Galaxy A13 et le S24 FE.</p>
+    <label>Adresse e-mail</label><input id="email" type="email" autocomplete="email" placeholder="vous@exemple.fr">
     <label>Mot de passe</label><input id="password" type="password" autocomplete="current-password" placeholder="Mot de passe">
     <div class="row"><button id="signInBtn" class="primary">Connexion</button><button id="signUpBtn">Créer le compte</button></div>
   </div>
@@ -252,70 +195,181 @@
     <label>Project URL Supabase</label><input id="supabaseUrl" placeholder="https://xxxxx.supabase.co">
     <label>Publishable key Supabase</label><input id="supabaseKey" placeholder="sb_publishable_…">
     <button id="saveConfigBtn" class="primary">Enregistrer la connexion</button>
-    <p class="muted">Ces valeurs sont enregistrées dans le navigateur de cet appareil. N’inscris jamais de clé service_role ou secret ici.</p>
+    <p class="muted">Ces valeurs restent dans le navigateur de cet appareil. N’inscrivez jamais de clé service_role ou secret ici.</p>
   </div>
   <div id="signedArea" class="hidden">
     <p id="signedAs" class="muted"></p>
     <label>Ville météo</label><input id="city" value="Boulogne-Billancourt">
-    <label>Événement à afficher (optionnel)</label><input id="eventText" placeholder="Ex. Révisions à 18 h">
     <div class="section" style="margin-top:16px">Mes agendas iCal / ICS</div>
-    <p class="muted">Colle une adresse HTTPS iCal/ICS. Pour Google Agenda, utilise l'adresse secrète iCal. Le lien sera enregistré dans Supabase et ne sera pas ajouté au dépôt GitHub.</p>
-    <label>Nom de l'agenda</label><input id="feedName" placeholder="Ex. Google Agenda">
+    <p class="muted">Collez une adresse HTTPS iCal/ICS. Le lien est enregistré dans Supabase, jamais dans le dépôt GitHub.</p>
+    <label>Nom de l’agenda</label><input id="feedName" placeholder="Ex. Google Agenda">
     <label>Adresse du flux iCal / ICS</label><input id="feedUrl" type="url" placeholder="https://.../calendar.ics" autocomplete="off">
     <button id="addFeedBtn" class="primary">Ajouter cet agenda</button>
     <div id="feedList" class="muted" style="margin-top:10px">Aucun agenda chargé.</div>
     <button id="refreshCalendarBtn" style="margin-top:8px">Actualiser les événements</button>
-    <div class="row"><button id="saveSettingsBtn" class="primary">Enregistrer</button><button id="addTaskBtn">Ajouter une tâche</button></div>
-    <label>Nouvelle tâche</label><input id="newTask" placeholder="Ex. Réviser les dérivées">
+    <div class="row" style="margin-top:12px"><button id="saveSettingsBtn" class="primary">Enregistrer</button></div>
   </div>
   <div id="appMessage" class="status"></div>
-  <p class="muted">Astuce : utilise le même compte sur les deux téléphones. Sur le A13, appuie sur « Plein écran » : une seule vue à la fois, selon l’heure de la journée. Glisse à gauche ou à droite pour changer de vue, touche l’écran pour la suivante.</p>
+  <p class="muted">Sur le A13, appuyez sur « Plein écran » : pages multi-infos selon l’heure, glissez à gauche ou à droite pour changer de page.</p>
 </section>
-<footer>TRMNL</footer>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (() => {
  const $=id=>document.getElementById(id);
- let supabase=null, session=null, refreshTimer=null, cachedCalendarEvents=[];
- const defaults={city:"Boulogne-Billancourt",eventText:"",refresh_minutes:15,theme:"monochrome"};
+ let supabase=null, session=null, cachedCalendarEvents=[];
+ const defaults={city:"Boulogne-Billancourt"};
  let settings={...defaults};
  const say=t=>$("appMessage").textContent=t;
  const savedUrl=localStorage.getItem("sb_url")||"", savedKey=localStorage.getItem("sb_key")||"";
  $("supabaseUrl").value=savedUrl; $("supabaseKey").value=savedKey;
- function tick(){const d=new Date();$("clock").textContent=d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});$("today").textContent=d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});}
- tick();setInterval(tick,15000);setInterval(updateSmartDisplay,60000);
- function initClient(){if(!window.supabase){say("Connexion Internet nécessaire pour initialiser Supabase.");return false;}
+
+ /* ---------- Horloge, journée, batterie ---------- */
+ function tick(){
+  const d=new Date();
+  $("clock").textContent=d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+  $("today").textContent=d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+  $("clockInstance").textContent=d.toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric"});
+  const dayStart=new Date(d);dayStart.setHours(6,0,0,0);
+  const dayEnd=new Date(d);dayEnd.setHours(22,0,0,0);
+  const dayPct=Math.min(100,Math.max(0,(d-dayStart)/(dayEnd-dayStart)*100));
+  $("dayPct").textContent=Math.round(dayPct)+" %";
+  $("dayBar").style.width=dayPct+"%";
+  const yearStart=new Date(d.getFullYear(),0,1), yearEnd=new Date(d.getFullYear()+1,0,1);
+  $("yearPct").textContent=Math.round((d-yearStart)/(yearEnd-yearStart)*100)+" %";
+  $("yearLabel").textContent="Année "+d.getFullYear();
+  $("infoInstance").textContent="6 h – 22 h";
+  renderNextEvent();
+ }
+ function renderNextEvent(){
+  const now=Date.now();
+  const next=cachedCalendarEvents.map(ev=>({...ev,at:new Date(ev.start).getTime()}))
+    .filter(ev=>ev.at>now).sort((a,b)=>a.at-b.at)[0];
+  if(!next){$("nextEventIn").textContent="—";$("nextEventName").textContent="Prochain événement";return;}
+  const mins=Math.round((next.at-now)/60000);
+  $("nextEventIn").textContent=mins<60?"dans "+mins+" min":mins<1440?"dans "+Math.floor(mins/60)+" h "+String(mins%60).padStart(2,"0"):
+    new Date(next.at).toLocaleDateString("fr-FR",{weekday:"short",day:"2-digit",month:"short"});
+  $("nextEventName").textContent=next.title;
+ }
+ if(navigator.getBattery)navigator.getBattery().then(b=>{
+  const upd=()=>$("battery").textContent=Math.round(b.level*100)+" %"+(b.charging?" ⚡":"");
+  upd();b.addEventListener("levelchange",upd);b.addEventListener("chargingchange",upd);
+ }).catch(()=>{});
+ tick();setInterval(tick,15000);
+
+ /* ---------- Pages multi-infos selon l'heure ---------- */
+ let smartMode="jour",screenIndex=0,currentPeriod="",rotateTimer=null,pauseUntil=0;
+ function periodFor(d){
+  const h=d.getHours()+d.getMinutes()/60;
+  if(h>=5&&h<9.5)return["MATIN",["jour","trajet","meteo","horloge"],12];
+  if(h>=9.5&&h<12)return["MATINÉE",["jour","meteo","horloge","trajet"],12];
+  if(h>=12&&h<14)return["MIDI",["meteo","jour","trajet","horloge"],12];
+  if(h>=14&&h<18)return["APRÈS-MIDI",["jour","trajet","meteo","horloge"],12];
+  if(h>=18&&h<22)return["SOIR",["trajet","jour","meteo","horloge"],12];
+  return["NUIT",["horloge","meteo"],60];
+ }
+ function updateSmartDisplay(){
+  const now=new Date();
+  const courses=cachedCalendarEvents.filter(ev=>(ev.calendar||"").trim().toLocaleLowerCase("fr-FR")==="cours");
+  const upcoming=courses.filter(ev=>new Date(ev.start)>now&&new Date(ev.start).toDateString()===now.toDateString())
+    .sort((a,b)=>new Date(a.start)-new Date(b.start))[0];
+  const recent=courses.filter(ev=>{const end=ev.end?new Date(ev.end):new Date(new Date(ev.start).getTime()+60*60000);
+    return end<=now&&now-end<=90*60000;}).sort((a,b)=>new Date(b.end||b.start)-new Date(a.end||a.start))[0];
+  smartMode=(upcoming&&new Date(upcoming.start)-now<=75*60000)||recent?"trajet":"jour";
+  showScreen();
+ }
+ function showScreen(){
+  const [period,playlist]=periodFor(new Date());
+  if(period!==currentPeriod){currentPeriod=period;screenIndex=0;}
+  const order=smartMode==="trajet"?["trajet",...playlist.filter(p=>p!=="trajet")]:playlist;
+  const idx=((screenIndex%order.length)+order.length)%order.length;
+  $("dashboard").dataset.page=order[idx];
+  document.body.classList.toggle("night",period==="NUIT");
+ }
+ function scheduleRotation(){
+  clearTimeout(rotateTimer);
+  rotateTimer=setTimeout(()=>{if(Date.now()>=pauseUntil){screenIndex++;showScreen();}scheduleRotation();},
+    periodFor(new Date())[2]*1000);
+ }
+ setInterval(updateSmartDisplay,60000);
+ showScreen();scheduleRotation();
+
+ /* ---------- Plein écran, paysage verrouillé, écran allumé ---------- */
+ function pagedMode(){
+  return document.body.classList.contains("fs")||matchMedia("(orientation:landscape) and (max-width:1000px)").matches;
+ }
+ function syncPaged(){$("dashboard").classList.toggle("paged",pagedMode());}
+ addEventListener("resize",syncPaged);
+ let wakeLock=null;
+ async function keepAwake(){try{wakeLock=await navigator.wakeLock?.request("screen");}catch(e){}}
+ document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"&&document.body.classList.contains("fs"))keepAwake();});
+ async function enterFullscreen(){
+  $("settings").classList.add("hidden");
+  document.body.classList.add("fs");syncPaged();
+  try{await document.documentElement.requestFullscreen({navigationUI:"hide"});}catch(e){}
+  try{await screen.orientation?.lock("landscape");}catch(e){}
+  keepAwake();showScreen();
+ }
+ function exitFullscreen(){
+  document.body.classList.remove("fs");syncPaged();
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  try{screen.orientation?.unlock();}catch(e){}
+  wakeLock?.release().catch(()=>{});wakeLock=null;
+ }
+ $("displayBtn").onclick=()=>document.body.classList.contains("fs")?exitFullscreen():enterFullscreen();
+ document.addEventListener("fullscreenchange",()=>{
+  if(!document.fullscreenElement&&document.body.classList.contains("fs"))exitFullscreen();});
+ /* Glisser gauche/droite entre les pages, toucher pour la suivante */
+ function goView(delta){screenIndex+=delta;pauseUntil=Date.now()+60000;showScreen();}
+ let swipeStart=null,swipedAt=0;
+ const dash=$("dashboard");
+ dash.addEventListener("pointerdown",e=>{
+  if(!pagedMode()||e.target.closest("button,input,a,label")){swipeStart=null;return;}
+  swipeStart={x:e.clientX,y:e.clientY};});
+ dash.addEventListener("pointerup",e=>{
+  if(!swipeStart)return;
+  const dx=e.clientX-swipeStart.x,dy=e.clientY-swipeStart.y;swipeStart=null;
+  if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.4){swipedAt=Date.now();goView(dx<0?1:-1);}});
+ dash.addEventListener("pointercancel",()=>{swipeStart=null;});
+ dash.addEventListener("click",e=>{
+  if(!pagedMode()||Date.now()-swipedAt<350)return;
+  if(e.target.closest("button,input,a,label"))return;
+  goView(1);});
+ syncPaged();
+
+ /* ---------- Supabase : compte, réglages, agendas ---------- */
+ function initClient(){
+  if(!window.supabase){say("Connexion Internet nécessaire pour initialiser Supabase.");return false;}
   const u=$("supabaseUrl").value.trim(),k=$("supabaseKey").value.trim();
-  if(!u||!k){say("Renseigne l’URL et la Publishable key.");return false;}
+  if(!u||!k){say("Renseignez l’URL et la Publishable key.");return false;}
   localStorage.setItem("sb_url",u);localStorage.setItem("sb_key",k);
   supabase=window.supabase.createClient(u,k);return true;
  }
- $("saveConfigBtn").onclick=()=>{if(initClient())say("Configuration enregistrée. Connecte-toi ou crée ton compte.");};
+ $("saveConfigBtn").onclick=()=>{if(initClient())say("Configuration enregistrée. Connectez-vous ou créez votre compte.");};
  if(savedUrl&&savedKey){try{supabase=window.supabase.createClient(savedUrl,savedKey);}catch(e){}}
- async function authChanged(){if(!supabase)return;
+ async function authChanged(){
+  if(!supabase)return;
   const {data}=await supabase.auth.getSession();session=data.session;
   $("logoutBtn").classList.toggle("hidden",!session);
   $("authArea").classList.toggle("hidden",!!session);
   $("signedArea").classList.toggle("hidden",!session);
   if(session){$("signedAs").textContent="Connecté : "+session.user.email;await loadCloud();}
  }
- $("signInBtn").onclick=async()=>{if(!supabase&&!initClient())return;const {error}=await supabase.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});say(error?error.message:"Connexion réussie.");await authChanged();};
- $("signUpBtn").onclick=async()=>{if(!supabase&&!initClient())return;const {error}=await supabase.auth.signUp({email:$("email").value.trim(),password:$("password").value});say(error?error.message:"Compte créé. Vérifie ton e-mail si la confirmation est activée.");};
+ $("signInBtn").onclick=async()=>{if(!supabase&&!initClient())return;
+  const {error}=await supabase.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+  say(error?error.message:"Connexion réussie.");await authChanged();};
+ $("signUpBtn").onclick=async()=>{if(!supabase&&!initClient())return;
+  const {error}=await supabase.auth.signUp({email:$("email").value.trim(),password:$("password").value});
+  say(error?error.message:"Compte créé. Vérifiez votre e-mail si la confirmation est activée.");};
  $("logoutBtn").onclick=async()=>{if(supabase)await supabase.auth.signOut();session=null;await authChanged();};
  async function loadCloud(){
   if(!session)return;
-  const uid=session.user.id;
-  const {data,error}=await supabase.from("dashboard_settings").select("settings").eq("user_id",uid).maybeSingle();
-  if(!error&&data&&data.settings)settings={...defaults,...data.settings};
-  $("city").value=settings.city||defaults.city;$("eventText").value=settings.eventText||"";
-
-  const {data:tasks,error:taskErr}=await supabase.from("tasks").select("id,title,done").eq("user_id",uid).order("created_at",{ascending:false}).limit(15);
-  if(taskErr){$("taskList").textContent="Erreur de lecture des tâches : "+taskErr.message;}else renderTasks(tasks||[]);
-  $("systemStatus").textContent="Synchronisé avec Supabase · "+session.user.email;
-  await loadFeeds();
-  await loadCalendarEvents();
+  const {data}=await supabase.from("dashboard_settings").select("settings").eq("user_id",session.user.id).maybeSingle();
+  if(data?.settings)settings={...defaults,...data.settings};
+  $("city").value=settings.city||defaults.city;
+  await loadFeeds();await loadCalendarEvents();loadWeather();
  }
-
  async function loadFeeds(){
   if(!session)return;
   const {data,error}=await supabase.from("calendar_feeds").select("id,name,enabled").order("created_at",{ascending:true});
@@ -323,119 +377,62 @@
   if(error){el.textContent="Erreur de lecture des agendas : "+error.message;return;}
   if(!data?.length){el.textContent="Aucun agenda ajouté pour le moment.";return;}
   data.forEach(feed=>{
-   const row=document.createElement("div");row.className="task";
-   const toggle=document.createElement("input");toggle.type="checkbox";toggle.checked=!!feed.enabled;toggle.style.width="auto";
-   toggle.onchange=async()=>{const {error}=await supabase.from("calendar_feeds").update({enabled:toggle.checked}).eq("id",feed.id);if(error)say(error.message);else await loadCalendarEvents();};
+   const row=document.createElement("div");row.className="feed-row";
+   const toggle=document.createElement("input");toggle.type="checkbox";toggle.checked=!!feed.enabled;
+   toggle.onchange=async()=>{const {error}=await supabase.from("calendar_feeds").update({enabled:toggle.checked}).eq("id",feed.id);
+    if(error)say(error.message);else await loadCalendarEvents();};
    const name=document.createElement("span");name.textContent=feed.name;
-   const remove=document.createElement("button");remove.textContent="Supprimer";remove.onclick=async()=>{if(!confirm("Supprimer cet agenda ?"))return;const {error}=await supabase.from("calendar_feeds").delete().eq("id",feed.id);if(error)say(error.message);else{say("Agenda supprimé.");await loadFeeds();await loadCalendarEvents();}};
+   const remove=document.createElement("button");remove.textContent="Supprimer";
+   remove.onclick=async()=>{if(!confirm("Supprimer cet agenda ?"))return;
+    const {error}=await supabase.from("calendar_feeds").delete().eq("id",feed.id);
+    if(error)say(error.message);else{say("Agenda supprimé.");await loadFeeds();await loadCalendarEvents();}};
    row.append(toggle,name,remove);el.append(row);
   });
  }
- let smartMode="agenda",screenIndex=0,currentPeriod="",rotateTimer=null,pauseUntil=0;
- const screens=["metroCard","agendaCard","weatherCard","tasksCard","newsCard","systemCard"];
- /* Playlist selon l'heure de la journée : [nom, vues dans l'ordre, secondes par vue] */
- function periodFor(d){
-  const h=d.getHours()+d.getMinutes()/60;
-  if(h>=5&&h<9.5)return["MATIN",["jour","trajet","meteo"],12];
-  if(h>=9.5&&h<12)return["MATINÉE",["jour","meteo","trajet"],12];
-  if(h>=12&&h<14)return["MIDI",["meteo","jour","trajet"],12];
-  if(h>=14&&h<18)return["APRÈS-MIDI",["jour","trajet","meteo"],12];
-  if(h>=18&&h<22)return["SOIR",["trajet","jour","meteo"],12];
-  return["NUIT",["meteo","jour"],60];
- }
- function updateSmartDisplay(){
-  const now=new Date();
-  const courses=cachedCalendarEvents.filter(ev=>(ev.calendar||"").trim().toLocaleLowerCase("fr-FR")==="cours");
-  const upcoming=courses.filter(ev=>new Date(ev.start)>now && new Date(ev.start).toDateString()===now.toDateString()).sort((a,b)=>new Date(a.start)-new Date(b.start))[0];
-  const recent=courses.filter(ev=>{const end=ev.end?new Date(ev.end):new Date(new Date(ev.start).getTime()+60*60000);return end<=now && now-end<=90*60000;}).sort((a,b)=>new Date(b.end||b.start)-new Date(a.end||a.start))[0];
-  const active=courses.find(ev=>new Date(ev.start)<=now && (ev.end?new Date(ev.end):new Date(new Date(ev.start).getTime()+60*60000))>now);
-  smartMode=(upcoming && new Date(upcoming.start)-now<=75*60000)||recent?"metro":"agenda";
-  let message="Rotation des informations";
-  if(active)message="Cours en cours · "+active.title;
-  else if(upcoming && new Date(upcoming.start)-now<=75*60000)message="Prochain cours à "+new Date(upcoming.start).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
-  else if(recent)message="Fin des cours détectée · trajet retour";
-  $("classStatus").textContent=message;
-  $("metroHeading").textContent="MÉTRO 10 / BOULOGNE–JEAN JAURÈS";
-  showScreen();
- }
- function showScreen(){
-  const [period,playlist]=periodFor(new Date());
-  if(period!==currentPeriod){currentPeriod=period;screenIndex=0;}
-  /* Trajet imminent (cours dans <75 min ou fini depuis <90 min) : page trajet en premier */
-  const order=smartMode==="metro"?["trajet",...playlist.filter(pg=>pg!=="trajet")]:playlist;
-  const activePage=order[((screenIndex%order.length)+order.length)%order.length];
-  $("dashboard").dataset.page=activePage;
-  document.body.classList.toggle("night",period==="NUIT");
-  const counter=$("screenCounter");
-  if(counter)counter.textContent=(((screenIndex%order.length)+order.length)%order.length+1)+" / "+order.length+" · "+(smartMode==="metro"?"TRAJET":period);
-  const dots=$("dots");
-  if(dots)dots.innerHTML=order.map((_,i)=>'<span class="'+(i===(((screenIndex%order.length)+order.length)%order.length)?"on":"")+'"></span>').join("");
- }
- function rotateScreen(){
-  if(Date.now()<pauseUntil)return;
-  screenIndex++;showScreen();
- }
- function scheduleRotation(){
-  clearTimeout(rotateTimer);
-  const seconds=periodFor(new Date())[2];
-  rotateTimer=setTimeout(()=>{rotateScreen();scheduleRotation();},seconds*1000);
- }
- showScreen();scheduleRotation();
  async function loadCalendarEvents(){
   const el=$("agendaEvents");
-  if(!session){el.textContent="Connecte-toi pour afficher tes agendas.";return;}
+  if(!session){el.textContent="Connectez-vous pour afficher vos agendas.";return;}
   el.textContent="Chargement des événements…";
   try{
    const {data,error}=await supabase.functions.invoke("super-function");
    if(error)throw error;
    const events=data?.events||[];
-   cachedCalendarEvents=events;
-   updateSmartDisplay();
-   if(!events.length){el.textContent=data?.errors?.length?"Aucun événement récupéré. Vérifie les flux dans les réglages.":"Aucun événement prévu dans les 30 prochains jours.";return;}
+   cachedCalendarEvents=events;updateSmartDisplay();renderNextEvent();
+   if(!events.length){el.textContent=data?.errors?.length?"Aucun événement récupéré. Vérifiez les flux dans les réglages.":
+     "Aucun événement prévu dans les 30 prochains jours.";return;}
    el.innerHTML="";
    events.slice(0,3).forEach(ev=>{
-    const row=document.createElement("div");row.className="task";
+    const row=document.createElement("div");row.className="item";
     const body=document.createElement("div");body.className="item-body";
     const title=document.createElement("div");title.className="item-title";title.textContent=ev.title;
     const meta=document.createElement("div");meta.className="item-meta";
-    meta.textContent=new Date(ev.start).toLocaleDateString("fr-FR",{weekday:"short",day:"2-digit",month:"short"})+(ev.location?" · "+ev.location:"")+" · "+ev.calendar;
+    meta.textContent=new Date(ev.start).toLocaleDateString("fr-FR",{weekday:"short",day:"2-digit",month:"short"})
+      +(ev.location?" · "+ev.location:"")+" · "+ev.calendar;
     body.append(title,meta);
     const when=document.createElement("span");when.className="pill";
     when.textContent=new Date(ev.start).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
     row.append(body,when);el.append(row);
    });
-   if(data?.errors?.length){const note=document.createElement("p");note.className="muted";note.textContent=data.errors.length+" flux n'ont pas pu être lus.";el.append(note);}
-  }catch(e){el.textContent="Impossible de charger l'agenda : "+(e.message||"erreur inconnue");}
+  }catch(e){el.textContent="Impossible de charger l’agenda : "+(e.message||"erreur inconnue");}
  }
  $("addFeedBtn").onclick=async()=>{
-  if(!session){say("Connecte-toi d'abord.");return;}
+  if(!session){say("Connectez-vous d’abord.");return;}
   const name=$("feedName").value.trim(),raw=$("feedUrl").value.trim();
-  if(!name||!raw){say("Renseigne le nom et l'adresse du flux.");return;}
-  let url=raw.replace(/^webcal:\/\//i,"https://");
-  try{const parsed=new URL(url);if(parsed.protocol!=="https:")throw new Error();}catch(_){say("L'adresse doit être une URL HTTPS valide (ou webcal://).");return;}
+  if(!name||!raw){say("Renseignez le nom et l’adresse du flux.");return;}
+  const url=raw.replace(/^webcal:\/\//i,"https://");
+  try{const parsed=new URL(url);if(parsed.protocol!=="https:")throw new Error();}
+  catch(_){say("L’adresse doit être une URL HTTPS valide (ou webcal://).");return;}
   const {error}=await supabase.from("calendar_feeds").insert({user_id:session.user.id,name,feed_url:url,enabled:true});
-  if(error){say("Impossible d'ajouter l'agenda : "+error.message);return;}
+  if(error){say("Impossible d’ajouter l’agenda : "+error.message);return;}
   $("feedName").value="";$("feedUrl").value="";say("Agenda ajouté.");await loadFeeds();await loadCalendarEvents();
  };
  $("refreshCalendarBtn").onclick=loadCalendarEvents;
- function renderTasks(tasks){const el=$("taskList");el.innerHTML="";
-  if(!tasks.length){el.innerHTML='<div class="muted">Aucune tâche.</div>';return;}
-  tasks.forEach(t=>{const div=document.createElement("div");div.className="task";const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!t.done;cb.style.width="auto";cb.onchange=async()=>{await supabase.from("tasks").update({done:cb.checked}).eq("id",t.id);await loadCloud();};const sp=document.createElement("span");sp.textContent=t.title;sp.className="item-title"+(t.done?" done":"");const pill=document.createElement("span");pill.className="pill"+(t.done?" gray":"");pill.textContent=t.done?"Fait":"À faire";div.append(cb,sp,pill);el.append(div);});
- }
- $("saveSettingsBtn").onclick=async()=>{if(!session)return;settings={...settings,city:$("city").value.trim()||defaults.city,eventText:$("eventText").value.trim()};
-  const {error}=await supabase.from("dashboard_settings").upsert({user_id:session.user.id,settings},{onConflict:"user_id"});say(error?error.message:"Réglages enregistrés.");await loadCloud();await loadWeather();};
- $("addTaskBtn").onclick=async()=>{if(!session)return;const title=$("newTask").value.trim();if(!title){say("Écris d’abord une tâche.");return;}
-  const {error}=await supabase.from("tasks").insert({user_id:session.user.id,title});if(error)say(error.message);else{$("newTask").value="";say("Tâche ajoutée.");await loadCloud();}};
- async function loadWeather(){const city=settings.city||defaults.city;try{
-  const geo=await fetch("https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(city)+"&count=1&language=fr&format=json").then(r=>r.json());
-  if(!geo.results?.length)throw new Error("Ville introuvable");
-  const p=geo.results[0];const w=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FParis`).then(r=>r.json());
-  const c=w.current;$("weather").textContent=Math.round(c.temperature_2m)+"°";$("weatherIcon").innerHTML=weatherIcon(c.weather_code);
-   const hr=new Date().getHours();
-   $("weatherCard").dataset.cond=(hr>=22||hr<6)?"night":c.weather_code>=95?"storm":(c.weather_code>=71&&c.weather_code<=77)||c.weather_code===85||c.weather_code===86?"snow":(c.weather_code>=51&&c.weather_code<=67)||(c.weather_code>=80&&c.weather_code<=82)?"rain":c.weather_code>=1?"cloud":"sun";$("weatherDesc").textContent="Ressenti "+Math.round(c.apparent_temperature)+"° · "+weatherName(c.weather_code);
-  $("weatherExtra").textContent="Max "+Math.round(w.daily.temperature_2m_max[0])+"° / Min "+Math.round(w.daily.temperature_2m_min[0])+"° · Vent "+Math.round(c.wind_speed_10m)+" km/h";
- }catch(e){$("weatherDesc").textContent="Météo indisponible : "+e.message;}}
+ $("saveSettingsBtn").onclick=async()=>{if(!session)return;
+  settings={...settings,city:$("city").value.trim()||defaults.city};
+  const {error}=await supabase.from("dashboard_settings").upsert({user_id:session.user.id,settings},{onConflict:"user_id"});
+  say(error?error.message:"Réglages enregistrés.");await loadCloud();};
 
+ /* ---------- Météo détaillée ---------- */
  function weatherIcon(c){
   const sun='<circle cx="50" cy="50" r="17" fill="none" stroke="#111" stroke-width="5"/><g stroke="#111" stroke-width="5" stroke-linecap="round"><path d="M50 8v10M50 82v10M8 50h10M82 50h10M20 20l7 7M73 73l7 7M80 20l-7 7M27 73l-7 7"/></g>';
   const cloud='<path d="M30 78a16 16 0 0 1-2-31.8A24 24 0 0 1 74 38a18 18 0 0 1 12 16.6A15 15 0 0 1 74 78Z" fill="#b9b9b4" stroke="#111" stroke-width="4"/>';
@@ -448,73 +445,46 @@
   return '<svg viewBox="0 0 100 110" role="img">'+inner+'</svg>';
  }
  $("weatherIcon").innerHTML=weatherIcon(0);
- function weatherName(c){if(c===0)return"Ensoleillé";if([1,2,3].includes(c))return"Nuageux";if([45,48].includes(c))return"Brouillard";if([51,53,55,61,63,65,80,81,82].includes(c))return"Pluie";if([71,73,75,77,85,86].includes(c))return"Neige";if([95,96,99].includes(c))return"Orage";return"Conditions variables";}
- $("refreshBtn").onclick=async()=>{await loadWeather();await loadCloud();$("lastUpdate").textContent="Mis à jour à "+new Date().toLocaleTimeString("fr-FR");};
- $("settingsBtn").onclick=()=>$("settings").classList.toggle("hidden");
- let wakeLock=null;
- async function keepAwake(){
-  try{wakeLock=await navigator.wakeLock?.request("screen");}catch(e){}
+ function weatherName(c){if(c===0)return"Ensoleillé";if([1,2,3].includes(c))return"Nuageux";
+  if([45,48].includes(c))return"Brouillard";if([51,53,55,61,63,65,80,81,82].includes(c))return"Pluie";
+  if([71,73,75,77,85,86].includes(c))return"Neige";if([95,96,99].includes(c))return"Orage";return"Conditions variables";}
+ async function loadWeather(){
+  const city=settings.city||defaults.city;
+  $("weatherCity").textContent=city;
+  try{
+   const geo=await fetch("https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(city)+"&count=1&language=fr&format=json").then(r=>r.json());
+   if(!geo.results?.length)throw new Error("Ville introuvable");
+   const p=geo.results[0];
+   const w=await fetch("https://api.open-meteo.com/v1/forecast?latitude="+p.latitude+"&longitude="+p.longitude+
+    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m"+
+    "&hourly=temperature_2m&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=2&timezone=Europe%2FParis").then(r=>r.json());
+   const c=w.current;
+   $("weather").textContent=Math.round(c.temperature_2m)+"°";
+   $("weatherIcon").innerHTML=weatherIcon(c.weather_code);
+   $("weatherDesc").textContent="Ressenti "+Math.round(c.apparent_temperature)+"° · "+weatherName(c.weather_code);
+   $("weatherExtra").textContent="Max "+Math.round(w.daily.temperature_2m_max[0])+"° / Min "+
+     Math.round(w.daily.temperature_2m_min[0])+"° · Vent "+Math.round(c.wind_speed_10m)+" km/h";
+   const hm=iso=>new Date(iso).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+   $("sunrise").textContent=hm(w.daily.sunrise[0]);
+   $("sunset").textContent=hm(w.daily.sunset[0]);
+   $("humidity").textContent=Math.round(c.relative_humidity_2m)+" %";
+   const nowH=new Date();nowH.setMinutes(0,0,0);
+   const start=w.hourly.time.findIndex(t=>new Date(t)>nowH);
+   $("hourly").innerHTML=w.hourly.time.slice(start,start+6).map((t,i)=>
+     '<div><div class="h">'+new Date(t).getHours()+' h</div><div class="t">'+
+     Math.round(w.hourly.temperature_2m[start+i])+'°</div></div>').join("");
+  }catch(e){$("weatherDesc").textContent="Météo indisponible : "+e.message;}
  }
- document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&document.body.classList.contains("fs"))keepAwake();});
- async function enterFullscreen(){
-  $("settings").classList.add("hidden");
-  document.body.classList.add("fs");
-  try{await document.documentElement.requestFullscreen({navigationUI:"hide"});}catch(e){}
-  try{await screen.orientation?.lock("landscape");}catch(e){}
-  keepAwake();showScreen();
- }
- function exitFullscreen(){
-  document.body.classList.remove("fs");
-  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
-  try{screen.orientation?.unlock();}catch(e){}
-  wakeLock?.release().catch(()=>{});wakeLock=null;
- }
- $("displayBtn").onclick=()=>document.body.classList.contains("fs")?exitFullscreen():enterFullscreen();
- document.addEventListener("fullscreenchange",()=>{
-  if(!document.fullscreenElement&&document.body.classList.contains("fs"))exitFullscreen();
- });
- /* Glisser gauche/droite pour changer de vue, toucher pour la suivante.
-    Actif en plein écran et en paysage (une vue à la fois). */
- function oneViewMode(){
-  return document.body.classList.contains("fs")||
-   (matchMedia("(orientation:landscape) and (max-width:1000px)").matches);
- }
- function goView(delta){
-  screenIndex+=delta;pauseUntil=Date.now()+60000;showScreen();
- }
- let swipeStart=null,swipedAt=0;
- const dash=$("dashboard");
- dash.addEventListener("pointerdown",e=>{
-  if(!oneViewMode()||e.target.closest("button,input,a,label")){swipeStart=null;return;}
-  swipeStart={x:e.clientX,y:e.clientY,t:Date.now()};
- });
- dash.addEventListener("pointerup",e=>{
-  if(!swipeStart)return;
-  const dx=e.clientX-swipeStart.x,dy=e.clientY-swipeStart.y;
-  swipeStart=null;
-  if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.4){
-   swipedAt=Date.now();goView(dx<0?1:-1);
-  }
- });
- dash.addEventListener("pointercancel",()=>{swipeStart=null;});
- dash.addEventListener("click",e=>{
-  if(!oneViewMode())return;
-  if(Date.now()-swipedAt<350)return; /* le glisser vient de changer de vue */
-  if(e.target.closest("button,input,a,label"))return;
-  goView(1);
- });
- $("settings").classList.remove("hidden");
 
- /* Prochains départs métro 10 (20 prochaines minutes), données PRIM via le cache Tracéo.
-    Repli sur l'écran Léon si la source ne répond pas. */
- let metroPassages=[],metroFetchedAt=0;
+ /* ---------- Métro : départs des 20 prochaines minutes, en couleurs ---------- */
+ let metroPassages=[];
  async function loadMetro(){
   try{
    const r=await fetch("https://gotraceo.fr/api/widget/passages?line=line:IDFM:C01380&stop=stop_area:IDFM:71147");
    if(!r.ok)throw new Error(r.status);
    const d=await r.json();
    if(!d.passages?.length)throw new Error("aucun passage");
-   metroPassages=d.passages;metroFetchedAt=Date.now();renderMetro();
+   metroPassages=d.passages;renderMetro();
   }catch(e){
    if(!metroPassages.length){
     $("departures").style.display="none";
@@ -525,28 +495,32 @@
  function renderMetro(){
   if(!metroPassages.length)return;
   const now=Date.now();
-  const upcoming=metroPassages
-   .map(p=>({...p,at:new Date(p.expected||p.aimed).getTime()}))
-   .filter(p=>p.at>=now-60000&&p.at<=now+20*60000)
-   .sort((a,b)=>a.at-b.at);
+  const upcoming=metroPassages.map(p=>({...p,at:new Date(p.expected||p.aimed).getTime()}))
+   .filter(p=>p.at>=now-60000&&p.at<=now+20*60000).sort((a,b)=>a.at-b.at);
   const dirs=[...new Set(upcoming.map(p=>p.destination))];
   const col=dest=>{
    const rows=upcoming.filter(p=>p.destination===dest).map(p=>{
     const min=Math.max(0,Math.round((p.at-now)/60000));
     const label=p.atStop||min===0?"à quai":min+" <small>min</small>";
     const time=new Date(p.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
-    return '<div class="dep-row'+(min<=2?" soon":"")+'"><div class="dep-min">'+label+'</div><div class="dep-time">'+time+"</div></div>";
+    return '<div class="dep-row'+(min<=2?" soon":"")+'"><div class="dep-min">'+label+
+      '</div><div class="dep-time">'+time+"</div></div>";
    }).join("");
-   return '<div class="dep-col"><div class="dep-dest">→ <b>'+dest+"</b></div>"+(rows||'<div class="muted">Aucun départ</div>')+"</div>";
+   return '<div class="dep-col"><div class="dep-dest">→ <b>'+dest+"</b></div>"+
+     (rows||'<div class="muted">Aucun départ</div>')+"</div>";
   };
   $("departures").innerHTML=
    '<div class="dep-head"><span class="line-badge">10</span><span class="dep-station">Boulogne–Jean Jaurès</span></div>'+
    '<div class="dep-cols">'+dirs.map(col).join("")+"</div>";
  }
- loadMetro();setInterval(loadMetro,60000);setInterval(renderMetro,15000);
- loadWeather();authChanged();$("lastUpdate").textContent="Météo actualisée automatiquement.";
- if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+
+ $("refreshBtn").onclick=async()=>{await loadWeather();await loadMetro();await loadCloud();};
+ $("settingsBtn").onclick=()=>$("settings").classList.toggle("hidden");
+ loadWeather();loadMetro();authChanged();
+ setInterval(loadMetro,60000);setInterval(renderMetro,15000);
  setInterval(()=>{loadWeather();if(session)loadCloud();},15*60*1000);
+ if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 })();
 </script>
-</body></html>
+</body>
+</html>
