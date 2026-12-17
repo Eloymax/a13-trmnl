@@ -145,7 +145,7 @@
   if(!session){el.textContent="Connecte-toi pour afficher tes agendas.";return;}
   el.textContent="Chargement des événements…";
   try{
-   const {data,error}=await supabase.functions.invoke("calendar-events");
+   const {data,error}=await supabase.functions.invoke("super-function7");
    if(error)throw error;
    const events=data?.events||[];
    if(!events.length){el.textContent=data?.errors?.length?"Aucun événement récupéré. Vérifie les flux dans les réglages.":"Aucun événement prévu dans les 30 prochains jours.";return;}
