@@ -171,6 +171,20 @@
   .paged #clockCard .meta{padding-left:0}
   .paged #clockCard .meta::before{display:none}
   .paged #today{text-align:center}
+
+  /* Métro en petit quadrant (page Jour) : compact, 2 départs par sens */
+  .dir{min-width:0}
+  .dir h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .paged[data-page="jour"] #metroCard .metro-head{display:none}
+  .paged[data-page="jour"] #departures{gap:16px;padding-top:8px}
+  .paged[data-page="jour"] .dir h3{font-size:14px;margin-bottom:2px}
+  .paged[data-page="jour"] .dep{padding:5px 0;gap:10px}
+  .paged[data-page="jour"] .dep .mins{font-size:26px}
+  .paged[data-page="jour"] .dep .mins small{font-size:12px}
+  .paged[data-page="jour"] .dep .time{font-size:14px}
+  .paged[data-page="jour"] .dep:nth-of-type(n+3){display:none}
+  /* Icône météo : ne pas rogner le nuage dans le cercle */
+  #weatherIcon{overflow:visible}
   /* Animations météo */
   #weatherCard .weather-main{position:relative;z-index:1}
   #weatherFx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
