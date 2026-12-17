@@ -1,4 +1,4 @@
-const CACHE="tableau-a13-v4";
+const CACHE="tableau-a13-v5";
 const FILES=["./","./index.html","./manifest.webmanifest","./icon.svg"];
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)));});
 self.addEventListener("activate",e=>e.waitUntil(Promise.all([
@@ -6,5 +6,6 @@ self.addEventListener("activate",e=>e.waitUntil(Promise.all([
   self.clients.claim()
 ])));
 self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;
-  e.respondWith(fetch(e.request).then(r=>{const copy=r.clone();
+  const req=e.request.mode==="navigate"?new Request(e.request,{cache:"reload"}):e.request;
+  e.respondWith(fetch(req).then(r=>{const copy=r.clone();
     caches.open(CACHE).then(c=>c.put(e.request,copy));return r;}).catch(()=>caches.match(e.request)));});
