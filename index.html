@@ -488,6 +488,20 @@
   #moonPhase{color:var(--accent2)}
   #sunCard .value{color:var(--accent3)}
   body[data-theme="eink"] #sunCard .value{color:var(--ink)}
+
+  /* Deux trajets domicile → lycée calculés en direct */
+  #routeOptions{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+  .route-opt{display:flex;align-items:center;gap:10px;border:1px dotted var(--dot);padding:8px 10px}
+  .route-opt.best{border:1.5px solid var(--accent);background:linear-gradient(120deg,var(--accent-soft),transparent)}
+  .route-badges{display:flex;gap:4px;flex:0 0 auto}
+  .route-badge{color:#fff;font-weight:800;font-size:14px;line-height:1;padding:5px 7px;border-radius:5px}
+  .route-badge.m9{background:#b6bd00}
+  .route-badge.rerc{background:#e9b10c;color:#111}
+  .route-text{flex:1;min-width:0;font-size:13px;line-height:1.3}
+  .route-text b{font-size:14px}
+  .route-time{text-align:right;flex:0 0 auto}
+  .route-time .dur{font-size:20px;font-weight:800;color:var(--accent)}
+  .route-time .arr{font-size:12px;color:var(--gray)}
 </style>
 </head>
 <body>
@@ -624,6 +638,7 @@
       <div class="label" id="departLabel">Heure de départ</div>
     </div>
     <div class="muted" id="departDetail">En attente de votre agenda…</div>
+    <div id="routeOptions"></div>
   </section>
 
   <section id="quoteCard" class="card">
@@ -665,8 +680,8 @@
     <label>Ville météo</label><input id="city" value="Boulogne-Billancourt">
     <label>Symboles bourse (séparés par des virgules, format Yahoo Finance)</label>
     <input id="stockSymbols" placeholder="^FCHI,AAPL,NVDA,MSFT,GOOGL,AMZN,TSLA,005930.KS">
-    <label>Temps de trajet domicile → lycée (minutes, marge comprise)</label>
-    <input id="travelMinutes" type="number" min="5" max="180" value="45">
+    <label>Marge de sécurité avant le premier cours (minutes)</label>
+    <input id="travelMinutes" type="number" min="0" max="60" value="5">
     <div class="section" style="margin-top:16px">Spotify — musique en cours</div>
     <p class="muted">Créez une appli sur developer.spotify.com, ajoutez l’adresse de redirection
       https://eloymax.github.io/a13-trmnl/ puis collez son Client ID ici.</p>
@@ -844,26 +859,79 @@
 
  /* ---------- Départ du matin, citation, Spotify ---------- */
  const travelInput=$("travelMinutes");
- travelInput.value=localStorage.getItem("travel_minutes")||"45";
- travelInput.onchange=()=>{localStorage.setItem("travel_minutes",travelInput.value||"45");renderDeparture();};
+ travelInput.value=localStorage.getItem("depart_margin")||"5";
+ travelInput.onchange=()=>{localStorage.setItem("depart_margin",travelInput.value||"5");renderDeparture();};
+ /* Trajets domicile → École Pascal, calculés depuis les départs en direct :
+    1) marche → Marcel Sembat, métro 9 → La Muette, RER C Boulainvilliers → Avenue Henri Martin, marche
+    2) marche → Marcel Sembat, métro 9 → Rue de la Pompe, marche */
+ let liveM9=[],liveRerC=[];
+ const WALK_HOME=4;           /* domicile → Marcel Sembat */
+ const RIDE_M9_MUETTE=12, RIDE_M9_POMPE=14, TRANSFER_RER=5, RIDE_RER=2, WALK_RER_SCHOOL=4, WALK_POMPE_SCHOOL=11;
+ function nextLive(passages,earliest,match){
+  const c=passages.filter(x=>x.status!=="cancelled"&&match(x))
+    .map(x=>new Date(x.expected)).filter(d=>d>=earliest).sort((a,b)=>a-b);
+  return c[0]||null;
+ }
+ async function loadRoutes(){
+  try{
+   const [a,b]=await Promise.all([
+    fetchViaRelays("https://gotraceo.fr/api/widget/passages?line=line:IDFM:C01379&stop=stop_area:IDFM:71054&_="+Date.now()),
+    fetchViaRelays("https://gotraceo.fr/api/widget/passages?line=line:IDFM:C01727&stop=stop_area:IDFM:71229&_="+Date.now())]);
+   liveM9=(await a.json()).passages||[];
+   liveRerC=(await b.json()).passages||[];
+  }catch(e){/* on garde les derniers départs connus */}
+  renderDeparture();
+ }
+ function computeRoutes(now){
+  const atStation=new Date(now.getTime()+WALK_HOME*60000);
+  const m9=nextLive(liveM9,atStation,x=>/Montreuil/i.test(x.destination||""));
+  const m9dep=m9||new Date(atStation.getTime()+2*60000);
+  const estimated=!m9;
+  const arrMuette=new Date(m9dep.getTime()+RIDE_M9_MUETTE*60000);
+  const atRer=new Date(arrMuette.getTime()+TRANSFER_RER*60000);
+  const rer=nextLive(liveRerC,atRer,x=>x.direction==="Retour");
+  const rerDep=rer||new Date(atRer.getTime()+10*60000);
+  const arrA=new Date(rerDep.getTime()+(RIDE_RER+WALK_RER_SCHOOL)*60000);
+  const arrB=new Date(m9dep.getTime()+(RIDE_M9_POMPE+WALK_POMPE_SCHOOL)*60000);
+  const opts=[
+   {badges:[["9","m9"],["C","rerc"]],title:"Métro 9 + RER C",
+    text:"Marcel Sembat → La Muette, RER C → Av. Henri Martin",
+    arrival:arrA,estimated:estimated||!rer,rerCancelled:liveRerC.some(x=>x.direction==="Retour"&&x.status==="cancelled")},
+   {badges:[["9","m9"]],title:"Métro 9 direct",
+    text:"Marcel Sembat → Rue de la Pompe, puis 11 min à pied",
+    arrival:arrB,estimated}];
+  opts.forEach(o=>o.duration=Math.max(1,Math.round((o.arrival-now)/60000)));
+  return opts.sort((a,b)=>a.arrival-b.arrival);
+ }
  function renderDeparture(){
-  const now=new Date(),travel=parseInt(localStorage.getItem("travel_minutes")||"45",10)||45;
+  const now=new Date(),marge=parseInt(localStorage.getItem("depart_margin")||"5",10)||0;
+  const fmt=d=>d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+  const routes=computeRoutes(now),best=routes[0];
   const courses=cachedCalendarEvents.filter(ev=>(ev.calendar||"").trim().toLocaleLowerCase("fr-FR")==="cours");
   const pool=courses.length?courses:cachedCalendarEvents;
   const first=pool.filter(ev=>new Date(ev.start).toDateString()===now.toDateString())
     .sort((a,b)=>new Date(a.start)-new Date(b.start))[0];
-  if(!first){$("departTime").textContent="—";
-    $("departLabel").textContent="Heure de départ";
-    $("departDetail").textContent=cachedCalendarEvents.length?"Pas de cours aujourd’hui.":"En attente de votre agenda…";
-    return;}
-  const start=new Date(first.start),leave=new Date(start-travel*60000);
-  const fmt=d=>d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
-  $("departTime").textContent=leave<=now&&now<start?"Maintenant":fmt(leave);
-  $("departLabel").textContent="Partez à cette heure";
-  const mins=Math.round((leave-now)/60000);
-  $("departDetail").textContent=first.title+" à "+fmt(start)+" · trajet "+travel+" min"+
-    (mins>0?" · départ dans "+(mins<60?mins+" min":Math.floor(mins/60)+" h "+String(mins%60).padStart(2,"0")):"");
+  if(first){
+   const start=new Date(first.start),leave=new Date(start-(best.duration+marge)*60000);
+   $("departTime").textContent=leave<=now&&now<start?"Maintenant":fmt(leave);
+   $("departLabel").textContent="Partez à cette heure";
+   const mins=Math.round((leave-now)/60000);
+   $("departDetail").textContent=first.title+" à "+fmt(start)+" · trajet le plus rapide "+best.duration+
+     " min en direct"+(mins>0?" · départ dans "+(mins<60?mins+" min":Math.floor(mins/60)+" h "+String(mins%60).padStart(2,"0")):"");
+  }else{
+   $("departTime").textContent=best.duration+" min";
+   $("departLabel").textContent="Trajet domicile → lycée en direct";
+   $("departDetail").textContent=cachedCalendarEvents.length?"Pas de cours aujourd’hui.":"En attente de votre agenda…";
+  }
+  $("routeOptions").innerHTML=routes.map((o,i)=>
+   '<div class="route-opt'+(i===0?" best":"")+'"><div class="route-badges">'+
+   o.badges.map(b=>'<span class="route-badge '+b[1]+'">'+b[0]+"</span>").join("")+
+   '</div><div class="route-text"><b>'+o.title+"</b><br>"+o.text+
+   (o.rerCancelled?'<br><span style="color:#b3261e;font-weight:700">RER C perturbé</span>':"")+
+   '</div><div class="route-time"><div class="dur">'+o.duration+' min</div>'+
+   '<div class="arr">arrivée '+fmt(o.arrival)+(o.estimated?" · estimé":"")+"</div></div></div>").join("");
  }
+ loadRoutes();setInterval(loadRoutes,60000);
  const QUOTES=[
   ["On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux.","Antoine de Saint-Exupéry"],
   ["Le courage n’est pas l’absence de peur, mais la capacité de la vaincre.","Nelson Mandela"],
