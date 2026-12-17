@@ -1,0 +1,9 @@
+{
+  "name": "Tableau A13",
+  "short_name": "Tableau A13",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f4f0",
+  "theme_color": "#f4f4f0",
+  "description": "Tableau de bord monochrome personnel"
+}
