@@ -453,12 +453,12 @@
  let smartMode="jour",screenIndex=0,currentPeriod="",rotateTimer=null,pauseUntil=0;
  function periodFor(d){
   const h=d.getHours()+d.getMinutes()/60;
-  if(h>=5&&h<9.5)return["MATIN",["jour","trajet","bourse","meteo","horloge","ciel"],12];
-  if(h>=9.5&&h<12)return["MATINÉE",["jour","meteo","horloge","ciel","trajet"],12];
-  if(h>=12&&h<14)return["MIDI",["meteo","jour","ciel","trajet","horloge"],12];
-  if(h>=14&&h<18)return["APRÈS-MIDI",["jour","trajet","meteo","ciel","horloge"],12];
-  if(h>=18&&h<22)return["SOIR",["trajet","jour","bourse","meteo","horloge","ciel"],12];
-  return["NUIT",["horloge","meteo","ciel"],60];
+  if(h>=5&&h<9.5)return["MATIN",["jour","trajet","bourse","meteo","horloge","ciel"],45];
+  if(h>=9.5&&h<12)return["MATINÉE",["jour","meteo","horloge","ciel","trajet"],45];
+  if(h>=12&&h<14)return["MIDI",["meteo","jour","ciel","trajet","horloge"],45];
+  if(h>=14&&h<18)return["APRÈS-MIDI",["jour","trajet","meteo","ciel","horloge"],45];
+  if(h>=18&&h<22)return["SOIR",["trajet","jour","bourse","meteo","horloge","ciel"],45];
+  return["NUIT",["horloge","meteo","ciel"],90];
  }
  function updateSmartDisplay(){
   const now=new Date();
@@ -513,7 +513,7 @@
  document.addEventListener("fullscreenchange",()=>{
   if(!document.fullscreenElement&&document.body.classList.contains("fs"))exitFullscreen();});
  /* Glisser gauche/droite entre les pages, toucher pour la suivante */
- function goView(delta){screenIndex+=delta;pauseUntil=Date.now()+60000;showScreen();}
+ function goView(delta){screenIndex+=delta;pauseUntil=Date.now()+120000;showScreen();}
  let swipeStart=null,swipedAt=0;
  const dash=$("dashboard");
  dash.addEventListener("pointerdown",e=>{
