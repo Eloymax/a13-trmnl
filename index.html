@@ -238,6 +238,14 @@
   .paged[data-page="jour"] #metroCard .dep-min{font-size:22px}
   .paged[data-page="jour"] #metroCard .dep-row{padding:3px 0}
   .paged[data-page="jour"] #weatherIcon{padding:8px}
+
+  /* Bourse : un carré par cours */
+  #stocks{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-content:center;flex:1}
+  .stock-tile{aspect-ratio:1;border:1px dotted var(--dot);padding:14px;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+  .stock-tile .stock-name{font-size:17px}
+  .stock-tile .stock-spark{width:100%;height:auto}
+  .stock-tile .stock-price{font-size:24px}
+  .stock-tile .stock-chg{text-align:left;min-width:0}
   /* Animations météo */
   #weatherCard .weather-main{position:relative;z-index:1}
   #weatherFx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
@@ -412,7 +420,7 @@
     <button id="installBtn" type="button" style="display:none;width:100%;padding:12px;margin-bottom:14px;font-size:16px;font-weight:700">Installer l’appli sur cet appareil</button>
     <label>Ville météo</label><input id="city" value="Boulogne-Billancourt">
     <label>Symboles bourse (séparés par des virgules, format Yahoo Finance)</label>
-    <input id="stockSymbols" placeholder="^FCHI,^GSPC,AAPL,NVDA,MC.PA">
+    <input id="stockSymbols" placeholder="^FCHI,AAPL,NVDA,MSFT,GOOGL,AMZN,TSLA,005930.KS">
     <div class="section" style="margin-top:16px">Mes agendas iCal / ICS</div>
     <p class="muted">Collez une adresse HTTPS iCal/ICS. Le lien est enregistré dans Supabase, jamais dans le dépôt GitHub.</p>
     <label>Nom de l’agenda</label><input id="feedName" placeholder="Ex. Google Agenda">
@@ -844,12 +852,13 @@
  }
  /* Cours des actions (Yahoo Finance, différé) */
  const STOCK_NAMES={"^FCHI":"CAC 40","^GSPC":"S&P 500","^IXIC":"Nasdaq","AAPL":"Apple",
-  "NVDA":"Nvidia","MSFT":"Microsoft","MC.PA":"LVMH","AIR.PA":"Airbus","TTE.PA":"TotalEnergies"};
+  "NVDA":"Nvidia","MSFT":"Microsoft","GOOGL":"Alphabet","AMZN":"Amazon","TSLA":"Tesla",
+  "005930.KS":"Samsung","MC.PA":"LVMH","AIR.PA":"Airbus","TTE.PA":"TotalEnergies"};
  const STOCK_MIGRATE={"^CAC":"^FCHI","^SPX":"^GSPC","^NDQ":"^IXIC","AAPL.US":"AAPL",
   "NVDA.US":"NVDA","MSFT.US":"MSFT","MC.FR":"MC.PA","AIR.FR":"AIR.PA","TTE.FR":"TTE.PA"};
  function stockSymbols(){
   const saved=localStorage.getItem("stock_symbols");
-  return (saved||"^FCHI,^GSPC,AAPL,NVDA,MC.PA").split(",").map(x=>x.trim()).filter(Boolean)
+  return (saved&&saved!=="^FCHI,^GSPC,AAPL,NVDA,MC.PA"?saved:"^FCHI,AAPL,NVDA,MSFT,GOOGL,AMZN,TSLA,005930.KS").split(",").map(x=>x.trim()).filter(Boolean)
    .map(x=>STOCK_MIGRATE[x.toUpperCase()]||x).slice(0,8);
  }
  async function loadStocks(){
@@ -869,11 +878,11 @@
     let spark="";
     if(closes.length>1){
      const lo=Math.min(...closes),hi=Math.max(...closes),rg=(hi-lo)||1;
-     const pts=closes.map((v,i)=>(i/(closes.length-1)*96).toFixed(1)+","+(26-(v-lo)/rg*22).toFixed(1)).join(" ");
-     spark='<svg class="stock-spark" width="96" height="28" viewBox="0 0 96 28"><polyline points="'+pts+
+     const pts=closes.map((v,i)=>(i/(closes.length-1)*160).toFixed(1)+","+(56-(v-lo)/rg*48).toFixed(1)).join(" ");
+     spark='<svg class="stock-spark" viewBox="0 0 160 60" preserveAspectRatio="none"><polyline points="'+pts+
       '" fill="none" stroke="'+(chg>=0?"#1e7a3c":"#b3261e")+'" stroke-width="2"/></svg>';
     }
-    return '<div class="stock-row"><div class="stock-name">'+(STOCK_NAMES[sym.toUpperCase()]||sym)+'</div>'+spark+
+    return '<div class="stock-tile"><div class="stock-name">'+(STOCK_NAMES[sym.toUpperCase()]||sym)+'</div>'+spark+
      '<div class="stock-name" style="display:none">'+(STOCK_NAMES[sym.toUpperCase()]||sym)+
      '</div><div class="stock-price">'+meta.regularMarketPrice.toLocaleString("fr-FR",{maximumFractionDigits:2})+
      '</div><div class="stock-chg '+(chg>=0?"up":"down")+'">'+(chg>=0?"+":"")+
