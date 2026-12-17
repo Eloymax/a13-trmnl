@@ -1215,37 +1215,8 @@
    '<div class="arr">arrivée '+fmt(o.arrival)+(o.estimated?" · estimé":"")+"</div></div></div>").join("");
  }
  loadRoutes();setInterval(loadRoutes,60000);
- const QUOTES=[
-  ["On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux.","Antoine de Saint-Exupéry"],
-  ["Le courage n’est pas l’absence de peur, mais la capacité de la vaincre.","Nelson Mandela"],
-  ["Il faut toujours viser la lune, car même en cas d’échec, on atterrit dans les étoiles.","Oscar Wilde"],
-  ["La simplicité est la sophistication suprême.","Léonard de Vinci"],
-  ["Ce qui ne me tue pas me rend plus fort.","Friedrich Nietzsche"],
-  ["Le bonheur n’est pas quelque chose de prêt à l’emploi. Il vient de vos propres actions.","Dalaï-lama"],
-  ["On ne peut pas découvrir de nouvelles terres sans consentir à perdre de vue le rivage.","André Gide"],
-  ["L’imagination est plus importante que le savoir.","Albert Einstein"],
-  ["Fais de ta vie un rêve, et d’un rêve, une réalité.","Antoine de Saint-Exupéry"],
-  ["Le meilleur moment pour planter un arbre, c’était il y a vingt ans. Le deuxième meilleur, c’est maintenant.","Proverbe chinois"],
-  ["Ils ne savaient pas que c’était impossible, alors ils l’ont fait.","Mark Twain"],
-  ["La vie, c’est ce qui arrive quand on est occupé à faire d’autres projets.","John Lennon"],
-  ["Rien n’est permanent, sauf le changement.","Héraclite"],
-  ["Le succès, c’est tomber sept fois et se relever huit.","Proverbe japonais"],
-  ["On n’est jamais si bien servi que par soi-même.","Charles-Guillaume Étienne"],
-  ["La liberté commence où l’ignorance finit.","Victor Hugo"],
-  ["Savoir, c’est pouvoir.","Francis Bacon"],
-  ["Le vent se lève !… Il faut tenter de vivre !","Paul Valéry"],
-  ["Aimer, ce n’est pas se regarder l’un l’autre, c’est regarder ensemble dans la même direction.","Antoine de Saint-Exupéry"],
-  ["Il n’y a qu’une façon d’échouer, c’est d’abandonner avant d’avoir réussi.","Georges Clemenceau"],
-  ["La patience est amère, mais son fruit est doux.","Jean-Jacques Rousseau"],
-  ["Choisis un travail que tu aimes et tu n’auras pas à travailler un seul jour de ta vie.","Confucius"],
-  ["Le doute est le commencement de la sagesse.","Aristote"],
-  ["On ne naît pas femme, on le devient.","Simone de Beauvoir"],
-  ["L’avenir appartient à ceux qui se lèvent tôt.","Proverbe"],
-  ["Mieux vaut allumer une bougie que maudire l’obscurité.","Confucius"],
-  ["La musique donne une âme à nos cœurs et des ailes à la pensée.","Platon"],
-  ["Tout ce que je sais, c’est que je ne sais rien.","Socrate"],
-  ["Le temps perdu ne se rattrape jamais.","Benjamin Franklin"],
-  ["À cœur vaillant rien d’impossible.","Jacques Cœur"]];
+ let QUOTES=[["On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux.","Antoine de Saint-Exupéry"]];
+ fetch("quotes.json").then(r=>r.json()).then(q=>{if(q.length)QUOTES=q;renderQuote();}).catch(()=>{});
  function renderQuote(){
   const d=new Date(),day=Math.floor((d-new Date(d.getFullYear(),0,0))/86400000);
   const [text,author]=QUOTES[day%QUOTES.length];
