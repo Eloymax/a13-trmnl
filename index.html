@@ -664,6 +664,57 @@
   .paged[data-page="trajet"] #metroCard{display:flex;grid-area:metro}
   .paged[data-page="trajet"] #clockCard{display:none}
   .paged[data-page="trajet"] #departCard{display:flex;grid-area:depart;justify-content:center}
+
+  /* ===== Finitions téléphone d'après captures ===== */
+  body[data-design="google"] .meta::before,body[data-design="liquid"] .meta::before,
+  body[data-design="google"] .item::before,body[data-design="liquid"] .item::before{display:none}
+  body[data-design="google"] .meta,body[data-design="liquid"] .meta{padding-left:0}
+  body[data-design="google"] .item,body[data-design="liquid"] .item{padding-left:4px;border-bottom:none}
+  .paged{gap:14px}
+  .card{overflow:hidden}
+  /* Carte départ/trajet : compacte, rien ne déborde */
+  #departCard{gap:6px}
+  #departCard .meta{padding-left:0}
+  #departCard .meta::before{display:none}
+  #routeOptions{gap:8px;margin-top:6px}
+  .route-opt{border-radius:18px;padding:9px 12px;align-items:center}
+  .route-text{font-size:13px;line-height:1.35}
+  .route-text .route-desc{display:none}
+  .route-time .dur{font-size:21px;white-space:nowrap}
+  .route-time .arr{white-space:nowrap}
+  .paged[data-page="matin"] #departTime{font-size:36px}
+  .paged[data-page="matin"] #departDetail{font-size:12px;margin-top:2px}
+  .paged[data-page="matin"] .route-opt{padding:7px 10px}
+  .paged[data-page="matin"] .route-text{font-size:12px}
+  .paged[data-page="trajet"] #departTime{font-size:44px}
+  /* Métro : lignes qui remplissent, trafic en pastille */
+  #departures{justify-content:flex-start}
+  .dep-row{flex:1;align-items:center;border-bottom:none;
+    background:rgba(196,145,2,.08);border-radius:16px;padding:6px 14px;margin-bottom:8px}
+  .dep-min{font-size:clamp(30px,6vh,44px)}
+  .traffic{border:none;border-radius:999px;background:rgba(24,128,56,.14);color:#14532d;
+    font-weight:700;padding:8px 14px}
+  .traffic.bad{background:rgba(179,38,30,.14);color:#7f1d1d}
+  /* Cartes centrées verticalement, moins de vide */
+  #infoCard,#sunCard,#moonCard,#clockCard{justify-content:center}
+  #infoCard .row-values{justify-content:space-between}
+  .clock-wrap{justify-content:center}
+  /* Liquid Glass : fond plus présent */
+  body[data-design="liquid"]{background:
+    radial-gradient(65% 95% at 12% 8%,#38bdf8 0%,transparent 62%),
+    radial-gradient(60% 90% at 88% 12%,#a78bfa 0%,transparent 62%),
+    radial-gradient(75% 95% at 50% 112%,#f472b6 0%,transparent 66%),
+    linear-gradient(160deg,#bfdbfe,#ddd6fe 55%,#fbcfe8)}
+  body[data-design="liquid"] .card{background:rgba(255,255,255,.42)}
+  @media (orientation:landscape) and (max-width:1000px) and (max-height:450px){
+    .paged{gap:10px}
+    .paged .card{padding:12px 16px}
+    .dep-row{padding:3px 12px;margin-bottom:6px}
+    .route-opt{padding:6px 10px}
+    .route-time .dur{font-size:17px}
+    .paged[data-page="matin"] #departTime{font-size:30px}
+    .paged[data-page="trajet"] #departTime{font-size:34px}
+  }
 </style>
 </head>
 <body>
@@ -1116,7 +1167,7 @@
   $("routeOptions").innerHTML=routes.map((o,i)=>
    '<div class="route-opt'+(i===0?" best":"")+'"><div class="route-badges">'+
    o.badges.map(b=>'<span class="route-badge '+b[1]+'">'+b[0]+"</span>").join("")+
-   '</div><div class="route-text"><b>'+o.title+"</b> · "+o.legs+"<br>"+o.text+
+   '</div><div class="route-text"><b>'+o.title+"</b> · "+o.legs+"<br><span class=\"route-desc\">"+o.text+"</span>"+
    (o.rerCancelled?'<br><span style="color:#b3261e;font-weight:700">RER C perturbé</span>':"")+
    '</div><div class="route-time"><div class="dur">'+o.duration+' min</div>'+
    '<div class="arr">arrivée '+fmt(o.arrival)+(o.estimated?" · estimé":"")+"</div></div></div>").join("");
