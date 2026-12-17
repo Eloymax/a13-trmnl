@@ -919,12 +919,15 @@
   const rerDep=rer||new Date(atRer.getTime()+10*60000);
   const arrA=new Date(rerDep.getTime()+(RIDE_RER+WALK_RER_SCHOOL)*60000);
   const arrB=new Date(m9dep.getTime()+(RIDE_M9_POMPE+WALK_POMPE_SCHOOL)*60000);
+  const hm=d=>d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
   const opts=[
    {badges:[["10","m10"],["9","m9"],["C","rerc"]],title:"10 → 9 → C",
     text:"Jean Jaurès → Michel-Ange Auteuil, 9 → La Muette, RER C → Av. Henri Martin",
+    legs:"10 à "+hm(m10dep)+" → 9 à "+hm(m9dep)+" → C à "+hm(rerDep),
     arrival:arrA,estimated:estimated||!rer,rerCancelled:liveRerC.some(x=>x.direction==="Retour"&&x.status==="cancelled")},
    {badges:[["10","m10"],["9","m9"]],title:"10 → 9",
     text:"Jean Jaurès → Michel-Ange Auteuil, 9 → Rue de la Pompe, puis 11 min à pied",
+    legs:"10 à "+hm(m10dep)+" → 9 à "+hm(m9dep),
     arrival:arrB,estimated}];
   opts.forEach(o=>o.duration=Math.max(1,Math.round((o.arrival-now)/60000)));
   return opts.sort((a,b)=>a.arrival-b.arrival);
@@ -952,7 +955,7 @@
   $("routeOptions").innerHTML=routes.map((o,i)=>
    '<div class="route-opt'+(i===0?" best":"")+'"><div class="route-badges">'+
    o.badges.map(b=>'<span class="route-badge '+b[1]+'">'+b[0]+"</span>").join("")+
-   '</div><div class="route-text"><b>'+o.title+"</b><br>"+o.text+
+   '</div><div class="route-text"><b>'+o.title+"</b> · "+o.legs+"<br>"+o.text+
    (o.rerCancelled?'<br><span style="color:#b3261e;font-weight:700">RER C perturbé</span>':"")+
    '</div><div class="route-time"><div class="dur">'+o.duration+' min</div>'+
    '<div class="arr">arrivée '+fmt(o.arrival)+(o.estimated?" · estimé":"")+"</div></div></div>").join("");
