@@ -787,17 +787,27 @@
   installPrompt.prompt();await installPrompt.userChoice;
   installPrompt=null;$("installBtn").style.display="none";};
  addEventListener("appinstalled",()=>{$("installBtn").style.display="none";});
- /* Appel via relais publics quand la source bloque GitHub Pages (CORS) */
+ /* Appel via relais publics quand la source bloque GitHub Pages (CORS).
+    Tous les relais partent en parallèle, le premier qui répond gagne. */
  async function fetchViaRelays(target){
   const urls=[target,
    "https://corsproxy.io/?url="+encodeURIComponent(target),
    "https://api.cors.lol/?url="+encodeURIComponent(target),
    "https://api.allorigins.win/raw?url="+encodeURIComponent(target),
-   "https://api.codetabs.com/v1/proxy/?quest="+encodeURIComponent(target)];
-  for(const url of urls){
-   try{const r=await fetch(url,{cache:"no-store"});if(r.ok)return r;}catch(e){}
-  }
-  return null;
+   "https://api.codetabs.com/v1/proxy/?quest="+encodeURIComponent(target),
+   "https://proxy.corsfix.com/?"+target,
+   "https://test.cors.workers.dev/?"+target,
+   "https://cors.eu.org/"+target];
+  const attempts=urls.map(async url=>{
+   const ctrl=new AbortController();
+   const timer=setTimeout(()=>ctrl.abort(),9000);
+   try{
+    const r=await fetch(url,{cache:"no-store",signal:ctrl.signal});
+    if(!r.ok)throw new Error(r.status);
+    return r;
+   }finally{clearTimeout(timer);}
+  });
+  try{return await Promise.any(attempts);}catch(e){return null;}
  }
  /* Cours des actions (Yahoo Finance, différé) */
  const STOCK_NAMES={"^FCHI":"CAC 40","^GSPC":"S&P 500","^IXIC":"Nasdaq","AAPL":"Apple",
