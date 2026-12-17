@@ -185,6 +185,19 @@
   .paged[data-page="jour"] .dep:nth-of-type(n+3){display:none}
   /* Icône météo : ne pas rogner le nuage dans le cercle */
   #weatherIcon{overflow:visible}
+
+  /* Tout doit tenir dans la hauteur de l'écran, barres de titre comprises */
+  .titlebar{flex-shrink:0}
+  .card>*{min-height:0}
+  .paged .sun-arc{height:64px}
+  .paged #sunCard .value{font-size:30px}
+  .paged #moonBall{width:84px;height:84px}
+  .paged #moonPhase{font-size:34px}
+  .paged .cal .day{font-size:15px;padding:3px 0}
+  .paged .cal .dow{padding:2px 0}
+  .paged[data-page="horloge"] #analog{width:min(30vh,160px)}
+  .paged[data-page="horloge"] #clock{font-size:clamp(38px,7vh,58px)}
+  .paged #infoCard .value{font-size:36px}
   /* Animations météo */
   #weatherCard .weather-main{position:relative;z-index:1}
   #weatherFx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
@@ -443,7 +456,7 @@
   $("moonIllum").textContent=illum+" % éclairée · jour "+Math.floor(age);
   $("moonInstance").textContent="âge "+Math.floor(age)+" j";
   const x=phase<.5?(phase*2*100):((1-phase)*2*100);
-  $("moonLight").style.transform="translateX("+((phase<.5?-1:1)*(100-x))+"%)";
+  $("moonLight").style.transform="translateX("+((phase<.5?1:-1)*(100-x))+"%)";
   $("moonLight").style.opacity=illum<4?0:1;
  }
  renderCalendar();renderMoon();
