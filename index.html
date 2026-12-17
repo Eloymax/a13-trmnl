@@ -721,6 +721,41 @@
   .route-time .arr{white-space:normal}
   .route-opt{min-width:0}
   .route-badges{flex-wrap:wrap}
+
+  /* ===== Horloge réduite, nouveau design ===== */
+  .clock-wrap{flex-direction:column;gap:10px;align-items:center;text-align:center}
+  #analog{width:min(26vh,150px);height:auto;filter:drop-shadow(0 10px 24px rgba(80,70,160,.22))}
+  #analog circle:first-child{stroke:var(--accent2);stroke-width:5;fill:rgba(255,255,255,.55)}
+  #ticks{stroke:var(--gray)}
+  #hourHand{stroke:var(--ink);stroke-width:6}
+  #minuteHand{stroke:var(--accent);stroke-width:4}
+  #secondHand{stroke:var(--accent3);stroke-width:2}
+  #clock{font-size:clamp(40px,7vh,58px);font-weight:800;letter-spacing:-2px}
+  #today{display:inline-block;background:var(--accent-soft);border-radius:999px;
+    padding:5px 16px;font-weight:700;margin-top:6px}
+  .paged[data-page="matin"] #analog,.paged[data-page="reveil"] #analog{width:min(22vh,120px)}
+  .paged[data-page="matin"] #clock{font-size:36px}
+  /* ===== Carte Journée (calendrier) refaite ===== */
+  #infoCard{gap:14px}
+  #infoCard .row-values{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  #infoCard .row-values>div{border-radius:20px;padding:16px 8px;text-align:center}
+  #infoCard .row-values>div:nth-child(1){background:linear-gradient(160deg,rgba(56,189,248,.25),rgba(56,189,248,.08))}
+  #infoCard .row-values>div:nth-child(2){background:linear-gradient(160deg,rgba(167,139,250,.28),rgba(167,139,250,.08))}
+  #infoCard .row-values>div:nth-child(3){background:linear-gradient(160deg,rgba(52,211,153,.28),rgba(52,211,153,.08))}
+  #infoCard .value{font-size:34px;font-weight:800}
+  #infoCard .label{font-size:13px;text-transform:uppercase;letter-spacing:.05em;opacity:.75}
+  #infoCard .progress{height:20px;margin:4px 0;border-radius:999px;background:rgba(120,130,150,.18)}
+  #infoCard .progress>i{background:linear-gradient(90deg,#38bdf8,#818cf8,#e879f9);border-radius:999px}
+  #infoCard>.meta{background:var(--accent-soft);border-radius:20px;padding:16px 18px;text-align:center}
+  #nextEventIn{font-size:36px;font-weight:800;color:var(--accent)}
+  @media (orientation:landscape) and (max-width:1000px) and (max-height:450px){
+    #analog{width:min(24vh,105px)}
+    #clock{font-size:38px}
+    #infoCard .value{font-size:25px}
+    #infoCard .row-values>div{padding:10px 6px}
+    #nextEventIn{font-size:27px}
+    #infoCard>.meta{padding:10px 14px}
+  }
 </style>
 </head>
 <body>
