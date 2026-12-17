@@ -370,6 +370,36 @@
     .moon-wrap{gap:16px}
     #moonBall{width:82px;height:82px}
   }
+
+  /* ===== Thèmes sobres ===== */
+  .theme-pick{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
+  .theme-pick select{font:inherit;font-size:13px;font-weight:600;border:1.5px solid #111;border-radius:0;padding:6px 8px;background:var(--paper);color:var(--ink)}
+  body{--accent:#111;--accent-soft:#e4e4df;--page:#e8e8e5;background:var(--page)}
+  body[data-theme="sauge"]{--paper:#f2f5ee;--ink:#1d2a20;--gray:#526355;--dot:#93a48f;--frame:#eef3e9;--accent:#5f7d62;--accent-soft:#dfe9dc;--page:#d9e2d5}
+  body[data-theme="sable"]{--paper:#faf5ec;--ink:#33261a;--gray:#71604e;--dot:#b49b7d;--frame:#f3eadc;--accent:#a06a3b;--accent-soft:#eee0cb;--page:#e6dac7}
+  body[data-theme="terracotta"]{--paper:#faf1ec;--ink:#35211c;--gray:#77584f;--dot:#bd9588;--frame:#f4e4dc;--accent:#a85d47;--accent-soft:#efd8ce;--page:#e8d2c8}
+  body[data-theme="nuit"]{--paper:#182233;--ink:#e8edf5;--gray:#aeb9c8;--dot:#52647c;--frame:#111a29;--accent:#8fb4d8;--accent-soft:#24344c;--page:#0d1420}
+  body[data-theme="nuit"] .label,body[data-theme="nuit"] .muted,body[data-theme="nuit"] .item-meta,
+  body[data-theme="nuit"] .dep-dest,body[data-theme="nuit"] .dep-time,body[data-theme="nuit"] .hourly .h,
+  body[data-theme="nuit"] .wx-stats .l,body[data-theme="nuit"] .cal .dow{color:var(--gray)}
+  body[data-theme="nuit"] .dep-dest b{color:var(--ink)}
+  body[data-theme="nuit"] #analog circle,body[data-theme="nuit"] #analog line,body[data-theme="nuit"] #ticks{stroke:var(--ink)}
+  body[data-theme="nuit"] #analog #secondHand{stroke:#e07a6a}
+  body[data-theme="nuit"] #analog circle:last-child{fill:var(--ink)}
+  body[data-theme="nuit"] .sun-arc path{stroke:var(--ink)}
+  body[data-theme="nuit"] #sunDot{border-color:var(--accent);background:var(--accent-soft)}
+  body[data-theme="nuit"] #moonBall{border-color:var(--ink)}
+  body[data-theme="nuit"] .toolbar button,body[data-theme="nuit"] .theme-pick select{border-color:var(--ink)}
+  body[data-theme="nuit"] #settings input{color:#111}
+  .card{box-shadow:inset 0 4px 0 var(--accent-soft)}
+  #weather,#clock{color:var(--accent)}
+  body[data-theme="eink"] #weather,body[data-theme="eink"] #clock{color:var(--ink)}
+  .pill{background:var(--accent)}
+  .cal .today{background:var(--accent)}
+  .progress>i{background:repeating-linear-gradient(90deg,var(--accent) 0 3px,transparent 3px 6px)}
+  .stock-tile{border-color:var(--dot);background:linear-gradient(180deg,var(--accent-soft),transparent 55%)}
+  .traffic{border-color:var(--dot)}
+  #weatherIcon{border-color:var(--dot)}
 </style>
 </head>
 <body>
@@ -377,6 +407,15 @@
   <button id="refreshBtn">Actualiser</button>
   <button id="settingsBtn">Réglages</button>
   <button id="displayBtn" class="primary">Plein écran</button>
+  <label class="theme-pick">Thème
+    <select id="themeSelect" aria-label="Thème de couleurs">
+      <option value="eink">E-ink</option>
+      <option value="sauge">Sauge</option>
+      <option value="sable">Sable</option>
+      <option value="terracotta">Terracotta</option>
+      <option value="nuit">Bleu nuit</option>
+    </select>
+  </label>
   <button id="logoutBtn" class="hidden">Déconnexion</button>
 </div>
 
@@ -537,6 +576,10 @@
  const defaults={city:"Boulogne-Billancourt"};
  let settings={...defaults};
  const say=t=>$("appMessage").textContent=t;
+ const applyTheme=t=>{document.body.dataset.theme=t;$("themeSelect").value=t;
+   localStorage.setItem("a13_theme",t);};
+ applyTheme(localStorage.getItem("a13_theme")||"eink");
+ $("themeSelect").onchange=e=>applyTheme(e.target.value);
  const savedUrl=localStorage.getItem("sb_url")||"", savedKey=localStorage.getItem("sb_key")||"";
  $("supabaseUrl").value=savedUrl; $("supabaseKey").value=savedKey;
 
@@ -675,7 +718,7 @@
  let swipeStart=null,swipedAt=0;
  const dash=$("dashboard");
  dash.addEventListener("pointerdown",e=>{
-  if(!pagedMode()||e.target.closest("button,input,a,label")){swipeStart=null;return;}
+  if(!pagedMode()||e.target.closest("button,input,a,label,select")){swipeStart=null;return;}
   swipeStart={x:e.clientX,y:e.clientY};});
  dash.addEventListener("pointerup",e=>{
   if(!swipeStart)return;
@@ -684,7 +727,7 @@
  dash.addEventListener("pointercancel",()=>{swipeStart=null;});
  dash.addEventListener("click",e=>{
   if(!pagedMode()||Date.now()-swipedAt<350)return;
-  if(e.target.closest("button,input,a,label"))return;
+  if(e.target.closest("button,input,a,label,select"))return;
   goView(1);});
  syncPaged();
 
