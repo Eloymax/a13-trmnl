@@ -198,6 +198,16 @@
   .paged[data-page="horloge"] #analog{width:min(30vh,160px)}
   .paged[data-page="horloge"] #clock{font-size:clamp(38px,7vh,58px)}
   .paged #infoCard .value{font-size:36px}
+
+  /* Métro : un seul sens (Gare d'Austerlitz) + état du trafic */
+  .dep-cols.single{grid-template-columns:1fr}
+  .dep-cols.single .dep-col{border-right:0;padding:0}
+  .traffic{margin-top:10px;padding:8px 12px;border:1px dotted var(--dot);font-size:15px;font-weight:600}
+  .traffic.ok{color:#1e7a3c}
+  .traffic.alert{background:#b3261e;color:#fff;border-color:#b3261e}
+  .paged[data-page="jour"] .traffic{font-size:13px;padding:5px 9px;margin-top:6px}
+  .paged[data-page="jour"] .dep-head{display:none}
+  .paged[data-page="jour"] .dep-row:nth-of-type(n+4){display:none}
   /* Animations météo */
   #weatherCard .weather-main{position:relative;z-index:1}
   #weatherFx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
@@ -369,6 +379,7 @@
   </div>
   <div id="signedArea" class="hidden">
     <p id="signedAs" class="muted"></p>
+    <button id="installBtn" type="button" style="display:none;width:100%;padding:12px;margin-bottom:14px;font-size:16px;font-weight:700">Installer l’appli sur cet appareil</button>
     <label>Ville météo</label><input id="city" value="Boulogne-Billancourt">
     <label>Symboles bourse (séparés par des virgules, format Stooq)</label>
     <input id="stockSymbols" placeholder="^CAC,^SPX,AAPL.US,NVDA.US">
@@ -740,26 +751,41 @@
  function renderMetro(){
   if(!metroPassages.length)return;
   const now=Date.now();
-  const upcoming=metroPassages.map(p=>({...p,at:new Date(p.expected||p.aimed).getTime()}))
+  const all=metroPassages.map(p=>({...p,at:new Date(p.expected||p.aimed).getTime()}))
    .filter(p=>p.at>=now-60000&&p.at<=now+20*60000).sort((a,b)=>a.at-b.at);
-  const dirs=[...new Set(upcoming.map(p=>p.destination))];
-  const col=dest=>{
-   const rows=upcoming.filter(p=>p.destination===dest).map(p=>{
-    const min=Math.max(0,Math.round((p.at-now)/60000));
-    const label=p.atStop||min===0?"à quai":min+" <small>min</small>";
-    const time=new Date(p.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
-    return '<div class="dep-row'+(min<=2?" soon":"")+'"><div class="dep-min">'+label+
-      '</div><div class="dep-time">'+time+"</div></div>";
-   }).join("");
-   return '<div class="dep-col"><div class="dep-dest">→ <b>'+dest+"</b></div>"+
-     (rows||'<div class="muted">Aucun départ</div>')+"</div>";
-  };
+  const upcoming=all.filter(p=>/austerlitz/i.test(p.destination||"")).slice(0,5);
+  const rows=upcoming.map(p=>{
+   const min=Math.max(0,Math.round((p.at-now)/60000));
+   const label=p.atStop||min===0?"à quai":min+" <small>min</small>";
+   const time=new Date(p.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+   const late=p.delayMin>=2?' <span style="color:#b3261e;font-weight:700">+'+p.delayMin+' min</span>':"";
+   return '<div class="dep-row'+(min<=2?" soon":"")+'"><div class="dep-min">'+label+
+     '</div><div class="dep-time">'+time+late+"</div></div>";
+  }).join("");
+  const maxDelay=Math.max(0,...all.map(p=>p.delayMin||0));
+  const badStatus=all.map(p=>String(p.status||"").toLowerCase())
+   .filter(st=>st&&!["normal","on_time","ontime","scheduled","ok",""].includes(st));
+  const disrupted=maxDelay>=3||badStatus.length>0;
+  const traffic=disrupted
+   ? '<div class="traffic alert">⚠ Perturbations en cours sur la ligne 10'+
+     (maxDelay>=3?" — retards jusqu’à "+maxDelay+" min":"")+"</div>"
+   : '<div class="traffic ok">● Trafic normal sur la ligne 10</div>';
   $("departures").innerHTML=
    '<div class="dep-head"><span class="line-badge">10</span><span class="dep-station">Boulogne–Jean Jaurès</span></div>'+
-   '<div class="dep-cols">'+dirs.map(col).join("")+"</div>";
+   '<div class="dep-cols single"><div class="dep-col"><div class="dep-dest">→ <b>Gare d’Austerlitz</b></div>'+
+   (rows||'<div class="muted">Aucun départ dans les 20 prochaines minutes</div>')+"</div></div>"+traffic;
  }
 
 
+
+ /* Installation en appli web (PWA) */
+ let installPrompt=null;
+ addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;
+  $("installBtn").style.display="block";});
+ $("installBtn").onclick=async()=>{if(!installPrompt)return;
+  installPrompt.prompt();await installPrompt.userChoice;
+  installPrompt=null;$("installBtn").style.display="none";};
+ addEventListener("appinstalled",()=>{$("installBtn").style.display="none";});
  /* Appel via relais publics quand la source bloque GitHub Pages (CORS) */
  async function fetchViaRelays(target){
   const urls=[target,
