@@ -400,6 +400,11 @@
   .stock-tile{border-color:var(--dot);background:linear-gradient(180deg,var(--accent-soft),transparent 55%)}
   .traffic{border-color:var(--dot)}
   #weatherIcon{border-color:var(--dot)}
+
+  /* Calendrier retiré : page Horloge = horloge + journée */
+  #calendarCard{display:none!important}
+  .paged[data-page="horloge"]{grid-template-columns:1.05fr .95fr;grid-template-rows:1fr;grid-template-areas:"clock info"}
+  .paged[data-page="horloge"] #infoCard{display:flex!important;grid-area:info}
 </style>
 </head>
 <body>
@@ -490,10 +495,6 @@
     <div class="titlebar"><span>Journée</span><span class="instance" id="infoInstance"></span></div>
   </section>
 
-  <section id="calendarCard" class="card">
-    <div class="cal" id="calendar"></div>
-    <div class="titlebar"><span>Calendrier</span><span class="instance" id="calInstance"></span></div>
-  </section>
 
   <section id="sunCard" class="card">
     <div class="sun-arc">
@@ -625,15 +626,6 @@
    h+='<line x1="'+(50+r1*Math.sin(a))+'" y1="'+(50-r1*Math.cos(a))+'" x2="'+(50+46*Math.sin(a))+
       '" y2="'+(50-46*Math.cos(a))+'" stroke-width="'+(big?2.4:1)+'"/>';}
   t.innerHTML=h;})();
- function renderCalendar(){
-  const d=new Date(),y=d.getFullYear(),m=d.getMonth();
-  $("calInstance").textContent=d.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
-  const first=new Date(y,m,1),start=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate();
-  let h=["L","M","M","J","V","S","D"].map(x=>'<div class="dow">'+x+"</div>").join("");
-  for(let i=0;i<start;i++)h+='<div class="day other"></div>';
-  for(let day=1;day<=days;day++)h+='<div class="day'+(day===d.getDate()?" today":"")+'">'+day+"</div>";
-  $("calendar").innerHTML=h;
- }
  function renderMoon(){
   const synodic=29.53058867,known=Date.UTC(2000,0,6,18,14);
   const age=((Date.now()-known)/86400000)%synodic,phase=age/synodic;
@@ -646,7 +638,7 @@
   $("moonLight").style.transform="translateX("+((phase<.5?1:-1)*(100-x))+"%)";
   $("moonLight").style.opacity=illum<4?0:1;
  }
- renderCalendar();renderMoon();
+ renderMoon();
  tick();setInterval(tick,1000);
 
  /* ---------- Pages multi-infos selon l'heure ---------- */
