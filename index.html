@@ -503,6 +503,22 @@
   .route-time{text-align:right;flex:0 0 auto}
   .route-time .dur{font-size:20px;font-weight:800;color:var(--accent)}
   .route-time .arr{font-size:12px;color:var(--gray)}
+
+  /* Musique en grand quand un titre joue : page Pause entière, temps et appareil */
+  body.playing .paged[data-page="pause"]{grid-template-areas:"music music"}
+  body.playing .paged[data-page="pause"] #quoteCard{display:none}
+  body.playing .music-wrap{gap:34px}
+  body.playing #musicCover{width:min(58vh,300px);height:min(58vh,300px)}
+  body.playing #musicTitle{font-size:clamp(36px,7vh,58px);line-height:1.1}
+  body.playing #musicArtist{font-size:22px;margin-top:6px}
+  body.playing .music-progress{height:30px;margin:20px 0 10px}
+  #musicTime{font-size:18px;font-weight:700}
+  #musicDevice{font-size:16px;color:var(--accent);font-weight:700;margin-top:4px}
+  @media (orientation:landscape) and (max-width:1000px) and (max-height:450px){
+    body.playing #musicCover{width:min(62vh,230px);height:min(62vh,230px)}
+    body.playing #musicTitle{font-size:38px}
+    body.playing #musicArtist{font-size:19px}
+  }
 </style>
 </head>
 <body>
@@ -656,6 +672,8 @@
         <div class="label" id="musicArtist">Connectez Spotify dans les réglages</div>
         <div class="progress music-progress"><i id="musicBar" style="width:0%"></i></div>
         <div class="muted" id="musicState"></div>
+        <div class="label" id="musicTime"></div>
+        <div class="label" id="musicDevice"></div>
       </div>
     </div>
   </section>
@@ -1032,12 +1050,13 @@
   const token=await spotifyAccess();
   if(!token){$("musicState").textContent="";return;}
   try{
-   const r=await fetch("https://api.spotify.com/v1/me/player/currently-playing",
+   const r=await fetch("https://api.spotify.com/v1/me/player",
      {headers:{Authorization:"Bearer "+token}});
-   if(r.status===204){$("musicTitle").textContent="Rien en cours";
+   if(r.status===204){document.body.classList.remove("playing");
+     $("musicTitle").textContent="Rien en cours";
      $("musicArtist").textContent="Lancez un titre sur Spotify";
      $("musicCover").style.display="none";$("musicBar").style.width="0%";
-     $("musicState").textContent="";return;}
+     $("musicState").textContent="";$("musicTime").textContent="";$("musicDevice").textContent="";return;}
    if(!r.ok)throw new Error("spotify "+r.status);
    const d=await r.json(),item=d.item;
    if(!item)return;
@@ -1047,10 +1066,14 @@
    if(cover){$("musicCover").src=cover;$("musicCover").style.display="block";}
    const pct=item.duration_ms?Math.min(100,d.progress_ms/item.duration_ms*100):0;
    $("musicBar").style.width=pct+"%";
+   document.body.classList.toggle("playing",!!d.is_playing);
    $("musicState").textContent=d.is_playing?"▶ En lecture":"⏸ En pause";
+   const fmtMs=ms=>{const t=Math.floor(ms/1000);return Math.floor(t/60)+":"+String(t%60).padStart(2,"0");};
+   $("musicTime").textContent=fmtMs(d.progress_ms||0)+" / "+fmtMs(item.duration_ms||0);
+   $("musicDevice").textContent=d.device?("Sur "+d.device.name+(d.device.type?" · "+d.device.type:"")):"";
   }catch(e){$("musicState").textContent="Spotify injoignable pour le moment.";}
  }
- spotifyCallback();loadNowPlaying();setInterval(loadNowPlaying,10000);
+ spotifyCallback();loadNowPlaying();setInterval(loadNowPlaying,5000);
 
  /* ---------- Supabase : compte, réglages, agendas ---------- */
  function initClient(){
