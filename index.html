@@ -161,6 +161,16 @@
   .paged[data-page="bourse"]{grid-template-columns:1.15fr .85fr;grid-template-rows:1fr;grid-template-areas:"stocks clock"}
   .paged[data-page="bourse"] #stocksCard{display:flex;grid-area:stocks}
   .paged[data-page="bourse"] #clockCard{display:flex;grid-area:clock}
+
+  /* Horloge en colonne étroite : cadran au-dessus, heure dessous, rien ne dépasse */
+  .card{min-width:0}
+  .clock-wrap{flex-wrap:wrap}
+  .paged #clockCard .clock-wrap{flex-direction:column;justify-content:center;gap:12px;text-align:center;padding-bottom:14px}
+  .paged #analog{width:min(36vh,180px);height:auto}
+  .paged #clock{font-size:clamp(42px,8vh,68px);letter-spacing:-2px}
+  .paged #clockCard .meta{padding-left:0}
+  .paged #clockCard .meta::before{display:none}
+  .paged #today{text-align:center}
   /* Animations météo */
   #weatherCard .weather-main{position:relative;z-index:1}
   #weatherFx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
