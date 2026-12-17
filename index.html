@@ -150,6 +150,17 @@
   .paged[data-page="horloge"]{grid-template-columns:1.05fr .95fr;grid-template-areas:"clock calendar"}
   .paged[data-page="horloge"] #calendarCard{display:flex;grid-area:calendar}
   .paged[data-page="meteo"] #airCard{display:flex;grid-area:info}
+
+  /* Bourse */
+  .stock-row{display:flex;align-items:baseline;gap:14px;padding:11px 0 11px 14px;border-bottom:1px dotted var(--dot);position:relative}
+  .stock-row::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:5px;background-image:radial-gradient(#9a9a94 .9px,transparent 1px);background-size:3px 3px}
+  .stock-name{flex:1;font-weight:700;font-size:18px}
+  .stock-price{font-size:22px;font-weight:600}
+  .stock-chg{font-weight:800;font-size:16px;min-width:4.6em;text-align:right}
+  .stock-chg.up{color:#1e7a3c}.stock-chg.down{color:#b3261e}
+  .paged[data-page="bourse"]{grid-template-columns:1.15fr .85fr;grid-template-rows:1fr;grid-template-areas:"stocks clock"}
+  .paged[data-page="bourse"] #stocksCard{display:flex;grid-area:stocks}
+  .paged[data-page="bourse"] #clockCard{display:flex;grid-area:clock}
   /* Animations météo */
   #weatherCard .weather-main{position:relative;z-index:1}
   #weatherFx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
@@ -297,6 +308,11 @@
     </div>
     <div class="titlebar"><span>Air &amp; pression</span><span class="instance">Open-Meteo</span></div>
   </section>
+
+  <section id="stocksCard" class="card">
+    <div id="stocks"><div class="muted">Chargement des cours…</div></div>
+    <div class="titlebar"><span>Bourse</span><span class="instance" id="stocksInstance">différé</span></div>
+  </section>
 </main>
 <footer>TRMNL</footer>
 
@@ -317,6 +333,8 @@
   <div id="signedArea" class="hidden">
     <p id="signedAs" class="muted"></p>
     <label>Ville météo</label><input id="city" value="Boulogne-Billancourt">
+    <label>Symboles bourse (séparés par des virgules, format Stooq)</label>
+    <input id="stockSymbols" placeholder="^CAC,^SPX,AAPL.US,NVDA.US">
     <div class="section" style="margin-top:16px">Mes agendas iCal / ICS</div>
     <p class="muted">Collez une adresse HTTPS iCal/ICS. Le lien est enregistré dans Supabase, jamais dans le dépôt GitHub.</p>
     <label>Nom de l’agenda</label><input id="feedName" placeholder="Ex. Google Agenda">
@@ -411,11 +429,11 @@
  let smartMode="jour",screenIndex=0,currentPeriod="",rotateTimer=null,pauseUntil=0;
  function periodFor(d){
   const h=d.getHours()+d.getMinutes()/60;
-  if(h>=5&&h<9.5)return["MATIN",["jour","trajet","meteo","horloge","ciel"],12];
+  if(h>=5&&h<9.5)return["MATIN",["jour","trajet","bourse","meteo","horloge","ciel"],12];
   if(h>=9.5&&h<12)return["MATINÉE",["jour","meteo","horloge","ciel","trajet"],12];
   if(h>=12&&h<14)return["MIDI",["meteo","jour","ciel","trajet","horloge"],12];
   if(h>=14&&h<18)return["APRÈS-MIDI",["jour","trajet","meteo","ciel","horloge"],12];
-  if(h>=18&&h<22)return["SOIR",["trajet","jour","meteo","horloge","ciel"],12];
+  if(h>=18&&h<22)return["SOIR",["trajet","jour","bourse","meteo","horloge","ciel"],12];
   return["NUIT",["horloge","meteo","ciel"],60];
  }
  function updateSmartDisplay(){
@@ -663,22 +681,16 @@
  async function loadMetro(){
   /* La source bloque les appels directs depuis GitHub Pages (CORS) :
      on essaie en direct, puis via deux relais publics. Aucune donnée perso. */
-  const target="https://gotraceo.fr/api/widget/passages?line=line:IDFM:C01380&stop=stop_area:IDFM:71147";
-  const urls=[target,
-   "https://api.allorigins.win/raw?url="+encodeURIComponent(target),
-   "https://api.codetabs.com/v1/proxy/?quest="+encodeURIComponent(target),
-   "https://corsproxy.io/?url="+encodeURIComponent(target),
-   "https://api.cors.lol/?url="+encodeURIComponent(target)];
-  for(const url of urls){
+  const r=await fetchViaRelays("https://gotraceo.fr/api/widget/passages?line=line:IDFM:C01380&stop=stop_area:IDFM:71147");
+  if(r){
    try{
-    const r=await fetch(url);
-    if(!r.ok)continue;
     const d=await r.json();
-    if(!d.passages?.length)continue;
-    metroPassages=d.passages;
-    $("departures").style.display="";
-    document.querySelector(".leon-wrap").style.display="none";
-    renderMetro();return;
+    if(d.passages?.length){
+     metroPassages=d.passages;
+     $("departures").style.display="";
+     document.querySelector(".leon-wrap").style.display="none";
+     renderMetro();return;
+    }
    }catch(e){}
   }
   {
@@ -710,7 +722,55 @@
    '<div class="dep-cols">'+dirs.map(col).join("")+"</div>";
  }
 
- $("refreshBtn").onclick=async()=>{await loadWeather();await loadMetro();await loadCloud();};
+
+ /* Appel via relais publics quand la source bloque GitHub Pages (CORS) */
+ async function fetchViaRelays(target){
+  const urls=[target,
+   "https://corsproxy.io/?url="+encodeURIComponent(target),
+   "https://api.cors.lol/?url="+encodeURIComponent(target),
+   "https://api.allorigins.win/raw?url="+encodeURIComponent(target),
+   "https://api.codetabs.com/v1/proxy/?quest="+encodeURIComponent(target)];
+  for(const url of urls){
+   try{const r=await fetch(url);if(r.ok)return r;}catch(e){}
+  }
+  return null;
+ }
+ /* Cours des actions (Stooq, différé) */
+ const STOCK_NAMES={"^CAC":"CAC 40","^SPX":"S&P 500","^NDQ":"Nasdaq","AAPL.US":"Apple",
+  "NVDA.US":"Nvidia","MSFT.US":"Microsoft","MC.FR":"LVMH","AIR.FR":"Airbus","TTE.FR":"TotalEnergies"};
+ function stockSymbols(){
+  const saved=localStorage.getItem("stock_symbols");
+  return (saved||"^CAC,^SPX,AAPL.US,NVDA.US,MC.FR").split(",").map(x=>x.trim()).filter(Boolean).slice(0,8);
+ }
+ async function loadStocks(){
+  const symbols=stockSymbols();
+  try{
+   const r=await fetchViaRelays("https://stooq.com/q/l/?s="+symbols.join(",")+"&f=sd2t2ohlcv&h&e=csv");
+   if(!r)throw new Error("source injoignable");
+   const lines=(await r.text()).trim().split("\n").slice(1);
+   const rows=lines.map(line=>{
+    const [sym,date,time,open,high,low,close]=line.split(",");
+    const o=parseFloat(open),c=parseFloat(close);
+    if(!isFinite(c))return null;
+    const chg=isFinite(o)&&o>0?(c-o)/o*100:0;
+    return '<div class="stock-row"><div class="stock-name">'+(STOCK_NAMES[sym.toUpperCase()]||sym)+
+     '</div><div class="stock-price">'+c.toLocaleString("fr-FR",{maximumFractionDigits:2})+
+     '</div><div class="stock-chg '+(chg>=0?"up":"down")+'">'+(chg>=0?"+":"")+
+     chg.toFixed(2).replace(".",",")+" %</div></div>";
+   }).filter(Boolean);
+   if(!rows.length)throw new Error("aucun cours");
+   $("stocks").innerHTML=rows.join("");
+   $("stocksInstance").textContent="maj "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+  }catch(e){
+   if(!$("stocks").querySelector(".stock-row"))
+    $("stocks").innerHTML='<div class="muted">Cours indisponibles pour le moment.</div>';
+  }
+ }
+ $("stockSymbols").value=localStorage.getItem("stock_symbols")||"^CAC,^SPX,AAPL.US,NVDA.US,MC.FR";
+ $("stockSymbols").addEventListener("change",e=>{
+  localStorage.setItem("stock_symbols",e.target.value.trim());loadStocks();});
+ loadStocks();setInterval(loadStocks,5*60*1000);
+ $("refreshBtn").onclick=async()=>{await loadWeather();await loadMetro();await loadStocks();await loadCloud();};
  $("settingsBtn").onclick=()=>$("settings").classList.toggle("hidden");
  loadWeather();loadMetro();authChanged();
  setInterval(loadMetro,60000);setInterval(renderMetro,15000);
