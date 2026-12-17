@@ -303,7 +303,7 @@
       <iframe title="Départs métro 10 à Boulogne–Jean Jaurès" src="https://departs.leon.gp/screen/?screenId=metro&amp;stopId=fr-idf_IDFM:71147&amp;lineId=fr-idf_IDFM:C01380" loading="lazy" referrerpolicy="no-referrer"></iframe>
       <div class="leon-shield" aria-hidden="true"></div>
     </div>
-    <div class="titlebar"><span>Métro 10</span><span class="instance">20 prochaines minutes</span></div>
+    <div class="titlebar"><span>Métro 10</span><span class="instance" id="metroLive">en direct</span></div>
   </section>
 
   <section id="infoCard" class="card">
@@ -729,12 +729,13 @@
  async function loadMetro(){
   /* La source bloque les appels directs depuis GitHub Pages (CORS) :
      on essaie en direct, puis via deux relais publics. Aucune donnée perso. */
-  const r=await fetchViaRelays("https://gotraceo.fr/api/widget/passages?line=line:IDFM:C01380&stop=stop_area:IDFM:71147");
+  const r=await fetchViaRelays("https://gotraceo.fr/api/widget/passages?line=line:IDFM:C01380&stop=stop_area:IDFM:71147&_="+Date.now());
   if(r){
    try{
     const d=await r.json();
     if(d.passages?.length){
      metroPassages=d.passages;
+     $("metroLive").textContent="● en direct · maj "+new Date().toLocaleTimeString("fr-FR");
      $("departures").style.display="";
      document.querySelector(".leon-wrap").style.display="none";
      renderMetro();return;
@@ -794,7 +795,7 @@
    "https://api.allorigins.win/raw?url="+encodeURIComponent(target),
    "https://api.codetabs.com/v1/proxy/?quest="+encodeURIComponent(target)];
   for(const url of urls){
-   try{const r=await fetch(url);if(r.ok)return r;}catch(e){}
+   try{const r=await fetch(url,{cache:"no-store"});if(r.ok)return r;}catch(e){}
   }
   return null;
  }
@@ -836,7 +837,7 @@
  $("refreshBtn").onclick=async()=>{await loadWeather();await loadMetro();await loadStocks();await loadCloud();};
  $("settingsBtn").onclick=()=>$("settings").classList.toggle("hidden");
  loadWeather();loadMetro();authChanged();
- setInterval(loadMetro,60000);setInterval(renderMetro,15000);
+ setInterval(loadMetro,30000);setInterval(renderMetro,10000);
  setInterval(()=>{loadWeather();if(session)loadCloud();},15*60*1000);
  if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 })();
