@@ -187,6 +187,7 @@
   if(counter)counter.textContent=(screenIndex%order.length+1)+" / "+order.length+" · "+(smartMode==="metro"?"MODE TRAJET":"MODE JOURNÉE");
  }
  function rotateScreen(){screenIndex++;showScreen();}
+ showScreen();
  async function loadCalendarEvents(){
   const el=$("agendaEvents");
   if(!session){el.textContent="Connecte-toi pour afficher tes agendas.";return;}
