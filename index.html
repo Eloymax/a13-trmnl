@@ -381,8 +381,8 @@
     <p id="signedAs" class="muted"></p>
     <button id="installBtn" type="button" style="display:none;width:100%;padding:12px;margin-bottom:14px;font-size:16px;font-weight:700">Installer l’appli sur cet appareil</button>
     <label>Ville météo</label><input id="city" value="Boulogne-Billancourt">
-    <label>Symboles bourse (séparés par des virgules, format Stooq)</label>
-    <input id="stockSymbols" placeholder="^CAC,^SPX,AAPL.US,NVDA.US">
+    <label>Symboles bourse (séparés par des virgules, format Yahoo Finance)</label>
+    <input id="stockSymbols" placeholder="^FCHI,^GSPC,AAPL,NVDA,MC.PA">
     <div class="section" style="margin-top:16px">Mes agendas iCal / ICS</div>
     <p class="muted">Collez une adresse HTTPS iCal/ICS. Le lien est enregistré dans Supabase, jamais dans le dépôt GitHub.</p>
     <label>Nom de l’agenda</label><input id="feedName" placeholder="Ex. Google Agenda">
@@ -799,38 +799,43 @@
   }
   return null;
  }
- /* Cours des actions (Stooq, différé) */
- const STOCK_NAMES={"^CAC":"CAC 40","^SPX":"S&P 500","^NDQ":"Nasdaq","AAPL.US":"Apple",
-  "NVDA.US":"Nvidia","MSFT.US":"Microsoft","MC.FR":"LVMH","AIR.FR":"Airbus","TTE.FR":"TotalEnergies"};
+ /* Cours des actions (Yahoo Finance, différé) */
+ const STOCK_NAMES={"^FCHI":"CAC 40","^GSPC":"S&P 500","^IXIC":"Nasdaq","AAPL":"Apple",
+  "NVDA":"Nvidia","MSFT":"Microsoft","MC.PA":"LVMH","AIR.PA":"Airbus","TTE.PA":"TotalEnergies"};
+ const STOCK_MIGRATE={"^CAC":"^FCHI","^SPX":"^GSPC","^NDQ":"^IXIC","AAPL.US":"AAPL",
+  "NVDA.US":"NVDA","MSFT.US":"MSFT","MC.FR":"MC.PA","AIR.FR":"AIR.PA","TTE.FR":"TTE.PA"};
  function stockSymbols(){
   const saved=localStorage.getItem("stock_symbols");
-  return (saved||"^CAC,^SPX,AAPL.US,NVDA.US,MC.FR").split(",").map(x=>x.trim()).filter(Boolean).slice(0,8);
+  return (saved||"^FCHI,^GSPC,AAPL,NVDA,MC.PA").split(",").map(x=>x.trim()).filter(Boolean)
+   .map(x=>STOCK_MIGRATE[x.toUpperCase()]||x).slice(0,8);
  }
  async function loadStocks(){
   const symbols=stockSymbols();
-  try{
-   const r=await fetchViaRelays("https://stooq.com/q/l/?s="+symbols.join(",")+"&f=sd2t2ohlcv&h&e=csv");
-   if(!r)throw new Error("source injoignable");
-   const lines=(await r.text()).trim().split("\n").slice(1);
-   const rows=lines.map(line=>{
-    const [sym,date,time,open,high,low,close]=line.split(",");
-    const o=parseFloat(open),c=parseFloat(close);
-    if(!isFinite(c))return null;
-    const chg=isFinite(o)&&o>0?(c-o)/o*100:0;
+  const results=await Promise.all(symbols.map(async sym=>{
+   try{
+    const r=await fetchViaRelays("https://query1.finance.yahoo.com/v8/finance/chart/"+
+     encodeURIComponent(sym)+"?range=1d&interval=15m");
+    if(!r)return null;
+    const meta=(await r.json())?.chart?.result?.[0]?.meta;
+    if(!meta||!isFinite(meta.regularMarketPrice))return null;
+    const prev=meta.chartPreviousClose||meta.previousClose;
+    const chg=isFinite(meta.regularMarketChangePercent)?meta.regularMarketChangePercent
+     :(prev?(meta.regularMarketPrice-prev)/prev*100:0);
     return '<div class="stock-row"><div class="stock-name">'+(STOCK_NAMES[sym.toUpperCase()]||sym)+
-     '</div><div class="stock-price">'+c.toLocaleString("fr-FR",{maximumFractionDigits:2})+
+     '</div><div class="stock-price">'+meta.regularMarketPrice.toLocaleString("fr-FR",{maximumFractionDigits:2})+
      '</div><div class="stock-chg '+(chg>=0?"up":"down")+'">'+(chg>=0?"+":"")+
      chg.toFixed(2).replace(".",",")+" %</div></div>";
-   }).filter(Boolean);
-   if(!rows.length)throw new Error("aucun cours");
+   }catch(e){return null;}
+  }));
+  const rows=results.filter(Boolean);
+  if(rows.length){
    $("stocks").innerHTML=rows.join("");
    $("stocksInstance").textContent="maj "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
-  }catch(e){
-   if(!$("stocks").querySelector(".stock-row"))
-    $("stocks").innerHTML='<div class="muted">Cours indisponibles pour le moment.</div>';
+  }else if(!$("stocks").querySelector(".stock-row")){
+   $("stocks").innerHTML='<div class="muted">Cours indisponibles pour le moment.</div>';
   }
  }
- $("stockSymbols").value=localStorage.getItem("stock_symbols")||"^CAC,^SPX,AAPL.US,NVDA.US,MC.FR";
+ $("stockSymbols").value=stockSymbols().join(",");
  $("stockSymbols").addEventListener("change",e=>{
   localStorage.setItem("stock_symbols",e.target.value.trim());loadStocks();});
  loadStocks();setInterval(loadStocks,5*60*1000);
