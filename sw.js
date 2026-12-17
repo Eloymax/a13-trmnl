@@ -1,5 +1,5 @@
-const CACHE="tableau-a13-v3";
-const FILES=["./","./index.html","./manifest.webmanifest"];
+const CACHE="tableau-a13-v4";
+const FILES=["./","./index.html","./manifest.webmanifest","./icon.svg"];
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)));});
 self.addEventListener("activate",e=>e.waitUntil(Promise.all([
   caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))),
