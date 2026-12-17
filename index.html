@@ -34,7 +34,7 @@
   .progress{height:44px;margin:16px 0 20px;background:repeating-linear-gradient(90deg,#c9c9c3 0 3px,transparent 3px 6px);position:relative}
   .progress>i{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(90deg,#111 0 3px,transparent 3px 6px)}
   /* Horloge */
-  #clock{font-size:clamp(72px,13vw,150px);font-weight:400;letter-spacing:-4px;line-height:1}
+  #clock{font-size:clamp(56px,9vw,104px);font-weight:400;letter-spacing:-4px;line-height:1}
   /* Météo */
   .weather-main{display:flex;align-items:center;gap:26px;flex:1;padding-bottom:18px}
   #weatherIcon{flex:0 0 auto;width:clamp(90px,16vw,150px);height:clamp(90px,16vw,150px)}
@@ -112,6 +112,44 @@
   body.night main{background:#e3e3de}
   body.night .card{opacity:.75}
 
+
+  /* Horloge analogique + digitale */
+  .clock-wrap{display:flex;align-items:center;gap:28px;flex:1;padding-bottom:18px}
+  #analog{width:clamp(120px,22vw,190px);height:clamp(120px,22vw,190px);flex:0 0 auto}
+  /* Météo v2 : température géante, icône cerclée, stats en bandeau */
+  .weather-main{gap:18px}
+  #weatherIcon{border:2px dotted #8a8a84;border-radius:50%;padding:20px}
+  #weather{font-size:clamp(76px,11vw,128px);font-weight:600}
+  .wx-stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px dotted var(--dot);padding:12px 0 16px}
+  .wx-stats div{text-align:center;border-left:1px dotted var(--dot)}
+  .wx-stats div:first-child{border-left:0}
+  .wx-stats .v{font-size:22px;font-weight:700}
+  .wx-stats .l{font-size:12px;color:#666}
+  .paged[data-page="jour"] #weather{font-size:64px}
+  .paged[data-page="jour"] #weatherIcon{width:84px;height:84px;padding:12px}
+  .paged[data-page="jour"] .wx-stats{display:none}
+  /* Calendrier du mois */
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding-bottom:16px;text-align:center}
+  .cal .dow{font-size:12px;color:#777;font-weight:700;padding:4px 0}
+  .cal .day{font-size:17px;padding:6px 0;border-radius:50%}
+  .cal .today{background:#111;color:#fff;font-weight:800}
+  .cal .other{color:#bbb}
+  /* Soleil : arc de la journée */
+  .sun-arc{position:relative;height:110px;margin:6px 8px 0;border-bottom:2px dotted var(--dot)}
+  .sun-arc svg{width:100%;height:100%;overflow:visible}
+  #sunDot{position:absolute;width:22px;height:22px;border:3px solid #111;border-radius:50%;background:var(--paper);transform:translate(-50%,-50%)}
+  /* Lune */
+  .moon-wrap{display:flex;align-items:center;gap:26px;flex:1;padding-bottom:18px}
+  #moonBall{width:110px;height:110px;border-radius:50%;border:2px solid #111;background:#111;position:relative;overflow:hidden;flex:0 0 auto}
+  #moonLight{position:absolute;inset:0;border-radius:50%;background:#e9e9e2}
+  /* Nouvelles pages */
+  .paged[data-page="ciel"]{grid-template-columns:1.05fr .95fr;grid-template-rows:55% 45%;grid-template-areas:"sun info" "moon info"}
+  .paged[data-page="ciel"] #sunCard{display:flex;grid-area:sun}
+  .paged[data-page="ciel"] #moonCard{display:flex;grid-area:moon}
+  .paged[data-page="ciel"] #infoCard{display:flex;grid-area:info}
+  .paged[data-page="horloge"]{grid-template-columns:1.05fr .95fr;grid-template-areas:"clock calendar"}
+  .paged[data-page="horloge"] #calendarCard{display:flex;grid-area:calendar}
+  .paged[data-page="meteo"] #airCard{display:flex;grid-area:info}
   /* Animations météo */
   #weatherCard .weather-main{position:relative;z-index:1}
   #weatherFx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
@@ -152,11 +190,20 @@
 
 <main id="dashboard" data-page="jour">
   <section id="clockCard" class="card">
-    <div class="meta" style="margin-top:auto">
-      <div id="clock">--:--</div>
-      <div id="today" class="label"></div>
+    <div class="clock-wrap">
+      <svg id="analog" viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="47" fill="none" stroke="#111" stroke-width="2.5"/>
+        <g id="ticks" stroke="#111"></g>
+        <line id="hourHand" x1="50" y1="50" x2="50" y2="27" stroke="#111" stroke-width="5" stroke-linecap="round"/>
+        <line id="minuteHand" x1="50" y1="50" x2="50" y2="16" stroke="#111" stroke-width="3" stroke-linecap="round"/>
+        <line id="secondHand" x1="50" y1="56" x2="50" y2="13" stroke="#b3261e" stroke-width="1.4"/>
+        <circle cx="50" cy="50" r="3.4" fill="#111"/>
+      </svg>
+      <div class="meta">
+        <div id="clock">--:--</div>
+        <div id="today" class="label"></div>
+      </div>
     </div>
-    <div style="margin-top:auto"></div>
     <div class="titlebar"><span>Horloge</span><span class="instance" id="clockInstance"></span></div>
   </section>
 
@@ -166,8 +213,13 @@
       <div class="meta">
         <div id="weather" class="big">—°</div>
         <div id="weatherDesc" class="label">Chargement…</div>
-        <div id="weatherExtra" class="label"></div>
       </div>
+    </div>
+    <div class="wx-stats">
+      <div><div class="v" id="wxFeels">—</div><div class="l">Ressenti</div></div>
+      <div><div class="v" id="wxMaxMin">—</div><div class="l">Max / Min</div></div>
+      <div><div class="v" id="wxWind">—</div><div class="l">Vent</div></div>
+      <div><div class="v" id="wxRain">—</div><div class="l">Pluie</div></div>
     </div>
     <div class="titlebar"><span>Météo</span><span class="instance" id="weatherCity">Boulogne-Billancourt</span></div>
   </section>
@@ -205,6 +257,45 @@
     <div class="progress"><i id="dayBar" style="width:0%"></i></div>
     <div class="meta"><div class="value" id="nextEventIn">—</div><div class="label" id="nextEventName">Prochain événement</div></div>
     <div class="titlebar"><span>Journée</span><span class="instance" id="infoInstance"></span></div>
+  </section>
+
+  <section id="calendarCard" class="card">
+    <div class="cal" id="calendar"></div>
+    <div class="titlebar"><span>Calendrier</span><span class="instance" id="calInstance"></span></div>
+  </section>
+
+  <section id="sunCard" class="card">
+    <div class="sun-arc">
+      <svg viewBox="0 0 100 52" preserveAspectRatio="none"><path d="M2 50 A48 48 0 0 1 98 50" fill="none" stroke="#111" stroke-width="1.6" stroke-dasharray="3 3"/></svg>
+      <div id="sunDot"></div>
+    </div>
+    <div class="row-values" style="padding:12px 0 16px">
+      <div class="meta"><div class="value" id="sunrise2">—</div><div class="label">Lever</div></div>
+      <div class="meta"><div class="value" id="sunset2">—</div><div class="label">Coucher</div></div>
+      <div class="meta"><div class="value" id="dayLength">—</div><div class="label">Durée du jour</div></div>
+    </div>
+    <div class="titlebar"><span>Soleil</span><span class="instance" id="sunInstance"></span></div>
+  </section>
+
+  <section id="moonCard" class="card">
+    <div class="moon-wrap">
+      <div id="moonBall"><div id="moonLight"></div></div>
+      <div class="meta">
+        <div class="value" id="moonPhase">—</div>
+        <div class="label" id="moonIllum">—</div>
+      </div>
+    </div>
+    <div class="titlebar"><span>Lune</span><span class="instance" id="moonInstance"></span></div>
+  </section>
+
+  <section id="airCard" class="card">
+    <div class="row-values" style="padding-bottom:16px">
+      <div class="meta"><div class="value" id="aqi">—</div><div class="label">Qualité de l’air (AQI)</div></div>
+      <div class="meta"><div class="value" id="uv">—</div><div class="label">Indice UV max</div></div>
+      <div class="meta"><div class="value" id="pressure">—</div><div class="label">Pression</div></div>
+      <div class="meta"><div class="value" id="gusts">—</div><div class="label">Rafales</div></div>
+    </div>
+    <div class="titlebar"><span>Air &amp; pression</span><span class="instance">Open-Meteo</span></div>
   </section>
 </main>
 <footer>TRMNL</footer>
@@ -254,6 +345,10 @@
  function tick(){
   const d=new Date();
   $("clock").textContent=d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+  const rot=(id,deg)=>$(id).setAttribute("transform","rotate("+deg+" 50 50)");
+  rot("hourHand",(d.getHours()%12+d.getMinutes()/60)*30);
+  rot("minuteHand",(d.getMinutes()+d.getSeconds()/60)*6);
+  rot("secondHand",d.getSeconds()*6);
   $("today").textContent=d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
   $("clockInstance").textContent=d.toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric"});
   const dayStart=new Date(d);dayStart.setHours(6,0,0,0);
@@ -281,18 +376,47 @@
   const upd=()=>$("battery").textContent=Math.round(b.level*100)+" %"+(b.charging?" ⚡":"");
   upd();b.addEventListener("levelchange",upd);b.addEventListener("chargingchange",upd);
  }).catch(()=>{});
- tick();setInterval(tick,15000);
+
+ /* Aiguilles + calendrier + lune */
+ (()=>{const t=$("ticks");let h="";
+  for(let i=0;i<60;i++){const a=i*Math.PI/30,big=i%5===0,r1=big?40:43;
+   h+='<line x1="'+(50+r1*Math.sin(a))+'" y1="'+(50-r1*Math.cos(a))+'" x2="'+(50+46*Math.sin(a))+
+      '" y2="'+(50-46*Math.cos(a))+'" stroke-width="'+(big?2.4:1)+'"/>';}
+  t.innerHTML=h;})();
+ function renderCalendar(){
+  const d=new Date(),y=d.getFullYear(),m=d.getMonth();
+  $("calInstance").textContent=d.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+  const first=new Date(y,m,1),start=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate();
+  let h=["L","M","M","J","V","S","D"].map(x=>'<div class="dow">'+x+"</div>").join("");
+  for(let i=0;i<start;i++)h+='<div class="day other"></div>';
+  for(let day=1;day<=days;day++)h+='<div class="day'+(day===d.getDate()?" today":"")+'">'+day+"</div>";
+  $("calendar").innerHTML=h;
+ }
+ function renderMoon(){
+  const synodic=29.53058867,known=Date.UTC(2000,0,6,18,14);
+  const age=((Date.now()-known)/86400000)%synodic,phase=age/synodic;
+  const illum=Math.round((1-Math.cos(2*Math.PI*phase))/2*100);
+  const names=["Nouvelle lune","Premier croissant","Premier quartier","Gibbeuse croissante","Pleine lune","Gibbeuse décroissante","Dernier quartier","Dernier croissant"];
+  $("moonPhase").textContent=names[Math.floor(((phase+1/16)%1)*8)];
+  $("moonIllum").textContent=illum+" % éclairée · jour "+Math.floor(age);
+  $("moonInstance").textContent="âge "+Math.floor(age)+" j";
+  const x=phase<.5?(phase*2*100):((1-phase)*2*100);
+  $("moonLight").style.transform="translateX("+((phase<.5?-1:1)*(100-x))+"%)";
+  $("moonLight").style.opacity=illum<4?0:1;
+ }
+ renderCalendar();renderMoon();
+ tick();setInterval(tick,1000);
 
  /* ---------- Pages multi-infos selon l'heure ---------- */
  let smartMode="jour",screenIndex=0,currentPeriod="",rotateTimer=null,pauseUntil=0;
  function periodFor(d){
   const h=d.getHours()+d.getMinutes()/60;
-  if(h>=5&&h<9.5)return["MATIN",["jour","trajet","meteo","horloge"],12];
-  if(h>=9.5&&h<12)return["MATINÉE",["jour","meteo","horloge","trajet"],12];
-  if(h>=12&&h<14)return["MIDI",["meteo","jour","trajet","horloge"],12];
-  if(h>=14&&h<18)return["APRÈS-MIDI",["jour","trajet","meteo","horloge"],12];
-  if(h>=18&&h<22)return["SOIR",["trajet","jour","meteo","horloge"],12];
-  return["NUIT",["horloge","meteo"],60];
+  if(h>=5&&h<9.5)return["MATIN",["jour","trajet","meteo","horloge","ciel"],12];
+  if(h>=9.5&&h<12)return["MATINÉE",["jour","meteo","horloge","ciel","trajet"],12];
+  if(h>=12&&h<14)return["MIDI",["meteo","jour","ciel","trajet","horloge"],12];
+  if(h>=14&&h<18)return["APRÈS-MIDI",["jour","trajet","meteo","ciel","horloge"],12];
+  if(h>=18&&h<22)return["SOIR",["trajet","jour","meteo","horloge","ciel"],12];
+  return["NUIT",["horloge","meteo","ciel"],60];
  }
  function updateSmartDisplay(){
   const now=new Date();
@@ -495,19 +619,36 @@
    if(!geo.results?.length)throw new Error("Ville introuvable");
    const p=geo.results[0];
    const w=await fetch("https://api.open-meteo.com/v1/forecast?latitude="+p.latitude+"&longitude="+p.longitude+
-    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m"+
-    "&hourly=temperature_2m&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=2&timezone=Europe%2FParis").then(r=>r.json());
+    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m,surface_pressure,precipitation"+
+    "&hourly=temperature_2m&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max&forecast_days=2&timezone=Europe%2FParis").then(r=>r.json());
    const c=w.current;
    $("weather").textContent=Math.round(c.temperature_2m)+"°";
    $("weatherIcon").innerHTML=weatherIcon(c.weather_code);
    const hr=new Date().getHours();
    weatherFx((hr>=22||hr<6)?"night":c.weather_code>=95?"storm":(c.weather_code>=71&&c.weather_code<=77)||c.weather_code===85||c.weather_code===86?"snow":(c.weather_code>=51&&c.weather_code<=67)||(c.weather_code>=80&&c.weather_code<=82)?"rain":c.weather_code===45||c.weather_code===48?"fog":c.weather_code>=1?"cloud":"sun");
    $("weatherDesc").textContent="Ressenti "+Math.round(c.apparent_temperature)+"° · "+weatherName(c.weather_code);
-   $("weatherExtra").textContent="Max "+Math.round(w.daily.temperature_2m_max[0])+"° / Min "+
-     Math.round(w.daily.temperature_2m_min[0])+"° · Vent "+Math.round(c.wind_speed_10m)+" km/h";
+   $("wxFeels").textContent=Math.round(c.apparent_temperature)+"°";
+   $("wxMaxMin").textContent=Math.round(w.daily.temperature_2m_max[0])+"° / "+Math.round(w.daily.temperature_2m_min[0])+"°";
+   $("wxWind").textContent=Math.round(c.wind_speed_10m)+" km/h";
+   $("wxRain").textContent=(w.daily.precipitation_probability_max?.[0]??"—")+" %";
+   $("uv").textContent=w.daily.uv_index_max?.[0]!=null?Math.round(w.daily.uv_index_max[0]):"—";
+   $("pressure").textContent=Math.round(c.surface_pressure)+" hPa";
+   $("gusts").textContent=Math.round(c.wind_gusts_10m)+" km/h";
+   try{const aq=await fetch("https://air-quality-api.open-meteo.com/v1/air-quality?latitude="+p.latitude+
+     "&longitude="+p.longitude+"&current=european_aqi").then(r=>r.json());
+    $("aqi").textContent=Math.round(aq.current.european_aqi);}catch(e){$("aqi").textContent="—";}
    const hm=iso=>new Date(iso).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
    $("sunrise").textContent=hm(w.daily.sunrise[0]);
    $("sunset").textContent=hm(w.daily.sunset[0]);
+   $("sunrise2").textContent=hm(w.daily.sunrise[0]);
+   $("sunset2").textContent=hm(w.daily.sunset[0]);
+   const sr=new Date(w.daily.sunrise[0]),ss=new Date(w.daily.sunset[0]),dl=(ss-sr)/60000;
+   $("dayLength").textContent=Math.floor(dl/60)+" h "+String(Math.round(dl%60)).padStart(2,"0");
+   const frac=Math.min(1,Math.max(0,(Date.now()-sr)/(ss-sr)));
+   const ang=Math.PI*(1-frac);
+   $("sunDot").style.left=(50+48*Math.cos(ang))+"%";
+   $("sunDot").style.top=(100-92*Math.sin(ang))+"%";
+   $("sunInstance").textContent=frac>0&&frac<1?"jour":"nuit";
    $("humidity").textContent=Math.round(c.relative_humidity_2m)+" %";
    const nowH=new Date();nowH.setMinutes(0,0,0);
    const start=w.hourly.time.findIndex(t=>new Date(t)>nowH);
@@ -520,13 +661,25 @@
  /* ---------- Métro : départs des 20 prochaines minutes, en couleurs ---------- */
  let metroPassages=[];
  async function loadMetro(){
-  try{
-   const r=await fetch("https://gotraceo.fr/api/widget/passages?line=line:IDFM:C01380&stop=stop_area:IDFM:71147");
-   if(!r.ok)throw new Error(r.status);
-   const d=await r.json();
-   if(!d.passages?.length)throw new Error("aucun passage");
-   metroPassages=d.passages;renderMetro();
-  }catch(e){
+  /* La source bloque les appels directs depuis GitHub Pages (CORS) :
+     on essaie en direct, puis via deux relais publics. Aucune donnée perso. */
+  const target="https://gotraceo.fr/api/widget/passages?line=line:IDFM:C01380&stop=stop_area:IDFM:71147";
+  const urls=[target,
+   "https://api.allorigins.win/raw?url="+encodeURIComponent(target),
+   "https://api.codetabs.com/v1/proxy/?quest="+encodeURIComponent(target)];
+  for(const url of urls){
+   try{
+    const r=await fetch(url);
+    if(!r.ok)continue;
+    const d=await r.json();
+    if(!d.passages?.length)continue;
+    metroPassages=d.passages;
+    $("departures").style.display="";
+    document.querySelector(".leon-wrap").style.display="none";
+    renderMetro();return;
+   }catch(e){}
+  }
+  {
    if(!metroPassages.length){
     $("departures").style.display="none";
     document.querySelector(".leon-wrap").style.display="flex";
