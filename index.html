@@ -906,7 +906,14 @@
  loadWeather();loadMetro();authChanged();
  setInterval(loadMetro,30000);setInterval(renderMetro,10000);
  setInterval(()=>{loadWeather();if(session)loadCloud();},15*60*1000);
- if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+ if("serviceWorker" in navigator){
+  let reloaded=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+   if(reloaded)return;reloaded=true;location.reload();});
+  addEventListener("load",async()=>{
+   try{const reg=await navigator.serviceWorker.register("./sw.js");reg.update();}catch(e){}
+  });
+ }
 })();
 </script>
 </body>
