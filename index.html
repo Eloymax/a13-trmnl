@@ -405,6 +405,34 @@
   #calendarCard{display:none!important}
   .paged[data-page="horloge"]{grid-template-columns:1.05fr .95fr;grid-template-rows:1fr;grid-template-areas:"clock info"}
   .paged[data-page="horloge"] #infoCard{display:flex!important;grid-area:info}
+
+  /* Départ du matin, citation, Spotify */
+  #departTime{font-size:clamp(40px,8vh,64px);font-weight:700;color:var(--accent);line-height:1}
+  #departDetail{margin-top:8px}
+  .paged[data-page="matin"]{grid-template-areas:"metro clock" "metro depart"}
+  .paged[data-page="matin"] #agendaCard{display:none}
+  .paged[data-page="matin"] #departCard{display:flex;grid-area:depart;justify-content:center}
+  .paged[data-page="pause"]{grid-template-columns:1fr 1fr;grid-template-rows:1fr;grid-template-areas:"quote music"}
+  .paged[data-page="pause"] #quoteCard{display:flex;grid-area:quote;justify-content:center}
+  .paged[data-page="pause"] #musicCard{display:flex;grid-area:music;justify-content:center}
+  .quote-mark{font-size:64px;line-height:.6;color:var(--accent);font-weight:700}
+  #quoteText{font-size:clamp(22px,4.2vh,34px);line-height:1.3;font-weight:600;margin:14px 0 12px}
+  .music-wrap{display:flex;align-items:center;gap:20px;min-width:0}
+  #musicCover{width:min(34vh,170px);height:min(34vh,170px);object-fit:cover;flex:0 0 auto;box-shadow:0 10px 28px rgba(0,0,0,.25)}
+  .music-body{flex:1;min-width:0}
+  #musicTitle{font-size:clamp(24px,4.5vh,36px);overflow-wrap:anywhere}
+  .music-progress{height:22px;margin:14px 0 8px}
+  @media (orientation:landscape) and (max-width:1000px) and (max-height:450px){
+    #departTime{font-size:40px}
+    #quoteText{font-size:23px}
+    .quote-mark{font-size:44px}
+    #musicCover{width:min(42vh,150px);height:min(42vh,150px)}
+    #musicTitle{font-size:25px}
+  }
+  @media (orientation:portrait) and (max-width:640px){
+    #musicCover{width:110px;height:110px}
+    #quoteText{font-size:24px}
+  }
 </style>
 </head>
 <body>
@@ -534,6 +562,32 @@
     <div id="stocks"><div class="muted">Chargement des cours…</div></div>
     <div class="titlebar"><span>Bourse</span><span class="instance" id="stocksInstance">différé</span></div>
   </section>
+
+  <section id="departCard" class="card">
+    <div class="meta">
+      <div class="value" id="departTime">—</div>
+      <div class="label" id="departLabel">Heure de départ</div>
+    </div>
+    <div class="muted" id="departDetail">En attente de votre agenda…</div>
+  </section>
+
+  <section id="quoteCard" class="card">
+    <div class="quote-mark">“</div>
+    <div id="quoteText">—</div>
+    <div class="label" id="quoteAuthor">—</div>
+  </section>
+
+  <section id="musicCard" class="card">
+    <div class="music-wrap">
+      <img id="musicCover" alt="" style="display:none">
+      <div class="music-body">
+        <div class="value" id="musicTitle">Spotify</div>
+        <div class="label" id="musicArtist">Connectez Spotify dans les réglages</div>
+        <div class="progress music-progress"><i id="musicBar" style="width:0%"></i></div>
+        <div class="muted" id="musicState"></div>
+      </div>
+    </div>
+  </section>
 </main>
 
 <section id="settings" class="hidden">
@@ -556,6 +610,15 @@
     <label>Ville météo</label><input id="city" value="Boulogne-Billancourt">
     <label>Symboles bourse (séparés par des virgules, format Yahoo Finance)</label>
     <input id="stockSymbols" placeholder="^FCHI,AAPL,NVDA,MSFT,GOOGL,AMZN,TSLA,005930.KS">
+    <label>Temps de trajet domicile → lycée (minutes, marge comprise)</label>
+    <input id="travelMinutes" type="number" min="5" max="180" value="45">
+    <div class="section" style="margin-top:16px">Spotify — musique en cours</div>
+    <p class="muted">Créez une appli sur developer.spotify.com, ajoutez l’adresse de redirection
+      https://eloymax.github.io/a13-trmnl/ puis collez son Client ID ici.</p>
+    <label>Client ID Spotify</label>
+    <input id="spotifyClientId" placeholder="Client ID">
+    <button id="spotifyConnectBtn" type="button">Connecter Spotify</button>
+    <div class="status" id="spotifyStatus"></div>
     <div class="section" style="margin-top:16px">Mes agendas iCal / ICS</div>
     <p class="muted">Collez une adresse HTTPS iCal/ICS. Le lien est enregistré dans Supabase, jamais dans le dépôt GitHub.</p>
     <label>Nom de l’agenda</label><input id="feedName" placeholder="Ex. Google Agenda">
@@ -645,13 +708,13 @@
  let smartMode="jour",screenIndex=0,currentPeriod="",rotateTimer=null,pauseUntil=0;
  function periodFor(d){
   const h=d.getHours()+d.getMinutes()/60;
-  if(h>=7&&h<9)return["MATIN",["matin","jour","bourse","meteo","horloge","ciel"],180];
-  if(h>=5&&h<9.5)return["MATIN",["jour","trajet","bourse","meteo","horloge","ciel"],180];
+  if(h>=7&&h<9)return["MATIN",["matin","jour","bourse","meteo","horloge","pause","ciel"],180];
+  if(h>=5&&h<9.5)return["MATIN",["jour","trajet","bourse","meteo","horloge","pause","ciel"],180];
   if(h>=9.5&&h<12)return["MATINÉE",["jour","meteo","horloge","ciel","trajet"],180];
   if(h>=12&&h<14)return["MIDI",["meteo","jour","ciel","trajet","horloge"],180];
   if(h>=14&&h<18)return["APRÈS-MIDI",["jour","trajet","meteo","ciel","horloge"],180];
-  if(h>=18&&h<22)return["SOIR",["trajet","jour","bourse","meteo","horloge","ciel"],180];
-  return["NUIT",["horloge","meteo","ciel"],180];
+  if(h>=18&&h<22)return["SOIR",["trajet","jour","bourse","meteo","horloge","pause","ciel"],180];
+  return["NUIT",["horloge","pause","meteo","ciel"],180];
  }
  function updateSmartDisplay(){
   const now=new Date();
@@ -723,6 +786,142 @@
   goView(1);});
  syncPaged();
 
+
+ /* ---------- Départ du matin, citation, Spotify ---------- */
+ const travelInput=$("travelMinutes");
+ travelInput.value=localStorage.getItem("travel_minutes")||"45";
+ travelInput.onchange=()=>{localStorage.setItem("travel_minutes",travelInput.value||"45");renderDeparture();};
+ function renderDeparture(){
+  const now=new Date(),travel=parseInt(localStorage.getItem("travel_minutes")||"45",10)||45;
+  const courses=cachedCalendarEvents.filter(ev=>(ev.calendar||"").trim().toLocaleLowerCase("fr-FR")==="cours");
+  const pool=courses.length?courses:cachedCalendarEvents;
+  const first=pool.filter(ev=>new Date(ev.start).toDateString()===now.toDateString())
+    .sort((a,b)=>new Date(a.start)-new Date(b.start))[0];
+  if(!first){$("departTime").textContent="—";
+    $("departLabel").textContent="Heure de départ";
+    $("departDetail").textContent=cachedCalendarEvents.length?"Pas de cours aujourd’hui.":"En attente de votre agenda…";
+    return;}
+  const start=new Date(first.start),leave=new Date(start-travel*60000);
+  const fmt=d=>d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+  $("departTime").textContent=leave<=now&&now<start?"Maintenant":fmt(leave);
+  $("departLabel").textContent="Partez à cette heure";
+  const mins=Math.round((leave-now)/60000);
+  $("departDetail").textContent=first.title+" à "+fmt(start)+" · trajet "+travel+" min"+
+    (mins>0?" · départ dans "+(mins<60?mins+" min":Math.floor(mins/60)+" h "+String(mins%60).padStart(2,"0")):"");
+ }
+ const QUOTES=[
+  ["On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux.","Antoine de Saint-Exupéry"],
+  ["Le courage n’est pas l’absence de peur, mais la capacité de la vaincre.","Nelson Mandela"],
+  ["Il faut toujours viser la lune, car même en cas d’échec, on atterrit dans les étoiles.","Oscar Wilde"],
+  ["La simplicité est la sophistication suprême.","Léonard de Vinci"],
+  ["Ce qui ne me tue pas me rend plus fort.","Friedrich Nietzsche"],
+  ["Le bonheur n’est pas quelque chose de prêt à l’emploi. Il vient de vos propres actions.","Dalaï-lama"],
+  ["On ne peut pas découvrir de nouvelles terres sans consentir à perdre de vue le rivage.","André Gide"],
+  ["L’imagination est plus importante que le savoir.","Albert Einstein"],
+  ["Fais de ta vie un rêve, et d’un rêve, une réalité.","Antoine de Saint-Exupéry"],
+  ["Le meilleur moment pour planter un arbre, c’était il y a vingt ans. Le deuxième meilleur, c’est maintenant.","Proverbe chinois"],
+  ["Ils ne savaient pas que c’était impossible, alors ils l’ont fait.","Mark Twain"],
+  ["La vie, c’est ce qui arrive quand on est occupé à faire d’autres projets.","John Lennon"],
+  ["Rien n’est permanent, sauf le changement.","Héraclite"],
+  ["Le succès, c’est tomber sept fois et se relever huit.","Proverbe japonais"],
+  ["On n’est jamais si bien servi que par soi-même.","Charles-Guillaume Étienne"],
+  ["La liberté commence où l’ignorance finit.","Victor Hugo"],
+  ["Savoir, c’est pouvoir.","Francis Bacon"],
+  ["Le vent se lève !… Il faut tenter de vivre !","Paul Valéry"],
+  ["Aimer, ce n’est pas se regarder l’un l’autre, c’est regarder ensemble dans la même direction.","Antoine de Saint-Exupéry"],
+  ["Il n’y a qu’une façon d’échouer, c’est d’abandonner avant d’avoir réussi.","Georges Clemenceau"],
+  ["La patience est amère, mais son fruit est doux.","Jean-Jacques Rousseau"],
+  ["Choisis un travail que tu aimes et tu n’auras pas à travailler un seul jour de ta vie.","Confucius"],
+  ["Le doute est le commencement de la sagesse.","Aristote"],
+  ["On ne naît pas femme, on le devient.","Simone de Beauvoir"],
+  ["L’avenir appartient à ceux qui se lèvent tôt.","Proverbe"],
+  ["Mieux vaut allumer une bougie que maudire l’obscurité.","Confucius"],
+  ["La musique donne une âme à nos cœurs et des ailes à la pensée.","Platon"],
+  ["Tout ce que je sais, c’est que je ne sais rien.","Socrate"],
+  ["Le temps perdu ne se rattrape jamais.","Benjamin Franklin"],
+  ["À cœur vaillant rien d’impossible.","Jacques Cœur"]];
+ function renderQuote(){
+  const d=new Date(),day=Math.floor((d-new Date(d.getFullYear(),0,0))/86400000);
+  const [text,author]=QUOTES[day%QUOTES.length];
+  $("quoteText").textContent=text;$("quoteAuthor").textContent="— "+author;
+ }
+ renderQuote();renderDeparture();setInterval(renderDeparture,30000);
+
+ /* Spotify : connexion PKCE, titre en cours */
+ const SPOTIFY_REDIRECT=location.origin+location.pathname;
+ const spotifyInput=$("spotifyClientId");
+ spotifyInput.value=localStorage.getItem("spotify_client_id")||"";
+ const b64url=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)))
+   .replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+ async function spotifyConnect(){
+  const cid=spotifyInput.value.trim();
+  if(!cid){$("spotifyStatus").textContent="Collez d’abord votre Client ID Spotify.";return;}
+  localStorage.setItem("spotify_client_id",cid);
+  const verifier=b64url(crypto.getRandomValues(new Uint8Array(48)));
+  localStorage.setItem("spotify_verifier",verifier);
+  const challenge=b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier)));
+  const q=new URLSearchParams({client_id:cid,response_type:"code",redirect_uri:SPOTIFY_REDIRECT,
+    scope:"user-read-currently-playing user-read-playback-state",
+    code_challenge_method:"S256",code_challenge:challenge});
+  location.href="https://accounts.spotify.com/authorize?"+q;
+ }
+ $("spotifyConnectBtn").onclick=spotifyConnect;
+ async function spotifyToken(body){
+  const r=await fetch("https://accounts.spotify.com/api/token",{method:"POST",
+    headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(body)});
+  if(!r.ok)throw new Error("spotify token "+r.status);
+  const t=await r.json();
+  localStorage.setItem("spotify_access",t.access_token);
+  if(t.refresh_token)localStorage.setItem("spotify_refresh",t.refresh_token);
+  localStorage.setItem("spotify_expires",Date.now()+t.expires_in*1000);
+  return t.access_token;
+ }
+ async function spotifyAccess(){
+  const cid=localStorage.getItem("spotify_client_id");
+  if(!cid)return null;
+  if(Date.now()<+(localStorage.getItem("spotify_expires")||0))
+    return localStorage.getItem("spotify_access");
+  const refresh=localStorage.getItem("spotify_refresh");
+  if(!refresh)return null;
+  try{return await spotifyToken({grant_type:"refresh_token",refresh_token:refresh,client_id:cid});}
+  catch(e){return null;}
+ }
+ async function spotifyCallback(){
+  const code=new URLSearchParams(location.search).get("code");
+  if(!code)return;
+  history.replaceState(null,"",location.pathname);
+  try{
+   await spotifyToken({grant_type:"authorization_code",code,redirect_uri:SPOTIFY_REDIRECT,
+     client_id:localStorage.getItem("spotify_client_id"),
+     code_verifier:localStorage.getItem("spotify_verifier")});
+   $("spotifyStatus").textContent="Spotify connecté.";
+  }catch(e){$("spotifyStatus").textContent="Connexion Spotify échouée, réessayez.";}
+  loadNowPlaying();
+ }
+ async function loadNowPlaying(){
+  const token=await spotifyAccess();
+  if(!token){$("musicState").textContent="";return;}
+  try{
+   const r=await fetch("https://api.spotify.com/v1/me/player/currently-playing",
+     {headers:{Authorization:"Bearer "+token}});
+   if(r.status===204){$("musicTitle").textContent="Rien en cours";
+     $("musicArtist").textContent="Lancez un titre sur Spotify";
+     $("musicCover").style.display="none";$("musicBar").style.width="0%";
+     $("musicState").textContent="";return;}
+   if(!r.ok)throw new Error("spotify "+r.status);
+   const d=await r.json(),item=d.item;
+   if(!item)return;
+   $("musicTitle").textContent=item.name;
+   $("musicArtist").textContent=(item.artists||[]).map(a=>a.name).join(", ");
+   const cover=item.album?.images?.[0]?.url;
+   if(cover){$("musicCover").src=cover;$("musicCover").style.display="block";}
+   const pct=item.duration_ms?Math.min(100,d.progress_ms/item.duration_ms*100):0;
+   $("musicBar").style.width=pct+"%";
+   $("musicState").textContent=d.is_playing?"▶ En lecture":"⏸ En pause";
+  }catch(e){$("musicState").textContent="Spotify injoignable pour le moment.";}
+ }
+ spotifyCallback();loadNowPlaying();setInterval(loadNowPlaying,10000);
+
  /* ---------- Supabase : compte, réglages, agendas ---------- */
  function initClient(){
   if(!window.supabase){say("Connexion Internet nécessaire pour initialiser Supabase.");return false;}
@@ -782,7 +981,7 @@
    const {data,error}=await supabase.functions.invoke("super-function");
    if(error)throw error;
    const events=data?.events||[];
-   cachedCalendarEvents=events;updateSmartDisplay();renderNextEvent();
+   cachedCalendarEvents=events;updateSmartDisplay();renderNextEvent();renderDeparture();
    if(!events.length){el.textContent=data?.errors?.length?"Aucun événement récupéré. Vérifiez les flux dans les réglages.":
      "Aucun événement prévu dans les 30 prochains jours.";return;}
    el.innerHTML="";
