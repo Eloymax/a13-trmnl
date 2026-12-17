@@ -1,4 +1,4 @@
-const CACHE="tableau-a13-v5";
+const CACHE="tableau-a13-v6";
 const FILES=["./","./index.html","./manifest.webmanifest","./icon.svg"];
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)));});
 self.addEventListener("activate",e=>e.waitUntil(Promise.all([
