@@ -131,6 +131,90 @@
     #metroCard .leon-wrap{flex:1 1 auto;align-items:center;justify-content:center;background:#fff;overflow:hidden}
     #metroCard iframe{filter:none;width:min(100%,calc((100dvh - 150px)*1.43));height:auto!important;aspect-ratio:1.43;flex:0 0 auto;background:#fff}
     @media (orientation:portrait){#metroCard iframe{width:100%}}
+
+    /* Départs métro : tous ceux des 20 prochaines minutes, par sens, en couleurs */
+    #departures{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+    .dep-head{display:flex;align-items:center;gap:12px;padding:4px 2px 12px}
+    .line-badge{background:#c49102;color:#fff;font-weight:800;font-size:20px;line-height:1;padding:7px 11px;border-radius:6px}
+    .dep-station{font-weight:700;font-size:19px}
+    .dep-cols{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:0;min-height:0}
+    .dep-col{padding:0 18px}
+    .dep-col:first-child{border-right:1px dotted #b9b9b2;padding-left:2px}
+    .dep-dest{font-size:14px;color:#444;margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .dep-dest b{color:#111;font-size:16px}
+    .dep-row{display:flex;align-items:baseline;gap:14px;padding:9px 0;border-bottom:1px dotted #c9c9c2}
+    .dep-min{font-size:clamp(30px,6vh,44px);font-weight:700;letter-spacing:-1px;min-width:2.6em}
+    .dep-min small{font-size:.45em;font-weight:600;letter-spacing:0}
+    .dep-time{color:#555;font-size:16px}
+    .dep-row.soon .dep-min{color:#b3261e}
+    @media (orientation:portrait){.dep-cols{grid-template-columns:1fr}.dep-col{padding:0 2px}.dep-col:first-child{border-right:0}}
+
+    /* ===== Design téléphone v2 : cartes douces, couleurs, pages multi-infos ===== */
+    body{background:#ece9e1}
+    main{background:transparent;box-shadow:none;gap:12px;padding:4px 12px 12px;margin:0}
+    .card{background:#fff;border:0;border-radius:22px;box-shadow:0 6px 24px rgba(60,50,30,.10);padding:20px 22px;min-height:0}
+    .toolbar button{border-radius:999px;background:#fff;border-color:transparent;color:#222;box-shadow:0 2px 10px rgba(60,50,30,.10);padding:8px 16px}
+    #settings{border-radius:22px}
+    /* Météo en dégradé selon le temps */
+    #weatherCard{color:#fff;background:linear-gradient(155deg,#6aa9e8,#a8cdf0 55%,#f7d9a8)}
+    #weatherCard[data-cond="rain"]{background:linear-gradient(155deg,#5b7a99,#93a9bd)}
+    #weatherCard[data-cond="cloud"]{background:linear-gradient(155deg,#8fa3b8,#c3cedb)}
+    #weatherCard[data-cond="snow"]{background:linear-gradient(155deg,#a8c4de,#e8f1f8)}
+    #weatherCard[data-cond="storm"]{background:linear-gradient(155deg,#3d4a6b,#6b7ba3)}
+    #weatherCard[data-cond="night"]{background:linear-gradient(155deg,#1d2a4a,#3a4a75)}
+    #weatherCard .label{color:rgba(255,255,255,.92);font-size:16px}
+    #weatherCard .big{font-weight:700;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.15)}
+    #weatherCard .meta::before{background-image:radial-gradient(rgba(255,255,255,.85) .9px,transparent 1px)}
+    #weatherIcon{background:rgba(255,255,255,.72);border-radius:50%;padding:16px;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+    .weather-main{padding-bottom:0;gap:20px}
+    /* Agenda doux */
+    #agendaEvents .task{border-bottom:1px solid #f0ede4;padding-left:0}
+    #agendaEvents .task::before{display:none}
+    #agendaEvents .pill{background:#2f6f4e;border-radius:999px;padding:4px 11px}
+    #agendaEvents .item-meta{color:#8a8578}
+    /* Métro doux */
+    #metroCard{padding:18px 20px}
+    .dep-row{border-bottom:1px solid #f0ede4}
+    .dep-col:first-child{border-right:1px solid #f0ede4}
+    .line-badge{border-radius:8px}
+
+    body.fs main{display:grid;gap:12px;padding:12px;margin:0;width:100dvw;height:100dvh;max-width:none;background:transparent;box-shadow:none;overflow:hidden}
+    body.fs #agendaCard,body.fs #weatherCard,body.fs #metroCard{display:flex!important;width:auto;height:auto;min-height:0}
+    body.fs main[data-page="jour"]{grid-template-columns:1.12fr .88fr;grid-template-rows:44% 56%;grid-template-areas:"agenda weather" "agenda metro"}
+    body.fs main[data-page="trajet"]{grid-template-columns:1.28fr .72fr;grid-template-rows:1fr;grid-template-areas:"metro weather"}
+    body.fs main[data-page="meteo"]{grid-template-columns:.92fr 1.08fr;grid-template-rows:1fr;grid-template-areas:"weather agenda"}
+    body.fs main[data-page="jour"] #agendaCard,body.fs main[data-page="meteo"] #agendaCard{grid-area:agenda}
+    body.fs main[data-page="jour"] #weatherCard,body.fs main[data-page="trajet"] #weatherCard,body.fs main[data-page="meteo"] #weatherCard{grid-area:weather}
+    body.fs main[data-page="jour"] #metroCard,body.fs main[data-page="trajet"] #metroCard{grid-area:metro}
+    body.fs main[data-page="jour"] #metroCard .dep-min{font-size:25px;min-width:2.2em}
+    body.fs main[data-page="jour"] #metroCard .dep-row{padding:5px 0}
+    body.fs main[data-page="jour"] #metroCard .dep-head{padding-bottom:6px}
+    body.fs main[data-page="jour"] #weatherIcon,body.fs main[data-page="trajet"] #weatherIcon{width:76px;height:76px}
+    body.fs main[data-page="jour"] #weatherCard .big,body.fs main[data-page="trajet"] #weatherCard .big{font-size:54px}
+    body.fs main[data-page="meteo"] #weatherIcon{width:150px;height:150px}
+    body.fs main[data-page="meteo"] #weatherCard .big{font-size:104px}
+    body.fs main[data-page="trajet"] #agendaCard,body.fs main[data-page="meteo"] #metroCard{display:none!important}
+    
+    @media (orientation:landscape) and (max-width:1000px){
+
+     main{display:grid;gap:12px;padding:12px;margin:0;width:100dvw;height:100dvh;max-width:none;background:transparent;box-shadow:none;overflow:hidden}
+     #agendaCard, #weatherCard, #metroCard{display:flex!important;width:auto;height:auto;min-height:0}
+     main[data-page="jour"]{grid-template-columns:1.12fr .88fr;grid-template-rows:44% 56%;grid-template-areas:"agenda weather" "agenda metro"}
+     main[data-page="trajet"]{grid-template-columns:1.28fr .72fr;grid-template-rows:1fr;grid-template-areas:"metro weather"}
+     main[data-page="meteo"]{grid-template-columns:.92fr 1.08fr;grid-template-rows:1fr;grid-template-areas:"weather agenda"}
+     main[data-page="jour"] #agendaCard, main[data-page="meteo"] #agendaCard{grid-area:agenda}
+     main[data-page="jour"] #weatherCard, main[data-page="trajet"] #weatherCard, main[data-page="meteo"] #weatherCard{grid-area:weather}
+     main[data-page="jour"] #metroCard, main[data-page="trajet"] #metroCard{grid-area:metro}
+     main[data-page="jour"] #metroCard .dep-min{font-size:25px;min-width:2.2em}
+     main[data-page="jour"] #metroCard .dep-row{padding:5px 0}
+     main[data-page="jour"] #metroCard .dep-head{padding-bottom:6px}
+     main[data-page="jour"] #weatherIcon, main[data-page="trajet"] #weatherIcon{width:76px;height:76px}
+     main[data-page="jour"] #weatherCard .big, main[data-page="trajet"] #weatherCard .big{font-size:54px}
+     main[data-page="meteo"] #weatherIcon{width:150px;height:150px}
+     main[data-page="meteo"] #weatherCard .big{font-size:104px}
+     main[data-page="trajet"] #agendaCard, main[data-page="meteo"] #metroCard{display:none!important}
+    
+    }
     /* Flash de rafraîchissement e-ink au changement de vue */
     @keyframes eink{0%{filter:invert(1)}45%{filter:invert(0)}}
     @media (prefers-reduced-motion:reduce){main>.screen-card.is-active{animation:none}}
@@ -149,7 +233,7 @@
 </div>
 <main id="dashboard">
   <section id="weatherCard" class="card screen-card"><div class="weather-main"><div id="weatherIcon" aria-hidden="true"></div><div class="meta"><div id="weather" class="big">—°</div><div id="weatherDesc" class="label">Chargement…</div><div id="weatherExtra" class="label"></div></div></div><div class="section">Météo · Boulogne-Billancourt</div></section>
-  <section class="card metro-card screen-card" id="metroCard"><div class="section" id="metroHeading">Métro 10 · Boulogne–Jean Jaurès</div><div id="classStatus" class="muted">Détection de tes heures de cours…</div><div class="leon-wrap"><iframe title="Départs métro 10 à Boulogne–Jean Jaurès" src="https://departs.leon.gp/screen/?screenId=metro&amp;stopId=fr-idf_IDFM:71147&amp;lineId=fr-idf_IDFM:C01380" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:420px;border:0;background:#fff"></iframe><div class="leon-shield" aria-hidden="true"></div></div><p class="muted">Affichage fourni par <a href="https://departs.leon.gp/" target="_blank" rel="noopener">Léon</a>.</p></section>
+  <section class="card metro-card screen-card" id="metroCard"><div class="section" id="metroHeading">Métro 10 · Boulogne–Jean Jaurès</div><div id="classStatus" class="muted">Détection de tes heures de cours…</div><div id="departures"><div class="muted">Chargement des départs…</div></div><div class="leon-wrap" style="display:none"><iframe title="Départs métro 10 à Boulogne–Jean Jaurès" src="https://departs.leon.gp/screen/?screenId=metro&amp;stopId=fr-idf_IDFM:71147&amp;lineId=fr-idf_IDFM:C01380" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:420px;border:0;background:#fff"></iframe><div class="leon-shield" aria-hidden="true"></div></div><p class="muted">Affichage fourni par <a href="https://departs.leon.gp/" target="_blank" rel="noopener">Léon</a>.</p></section>
   <section id="agendaCard" class="card wide screen-card"><div class="section">Agenda · 3 prochains événements</div><div id="agendaEvents" class="muted">Connecte-toi et ajoute un flux iCal dans les réglages.</div></section>
   <section id="tasksCard" class="card screen-card" style="display:none"><div class="section">À faire</div><div id="taskList"><div class="muted">Connecte-toi pour synchroniser tes tâches.</div></div></section>
   <section id="newsCard" class="card screen-card" style="display:none"><div class="section">Actualités</div><div class="muted">Le bloc actualités sera activé après le paramétrage des sources.</div></section>
@@ -252,12 +336,12 @@
  /* Playlist selon l'heure de la journée : [nom, vues dans l'ordre, secondes par vue] */
  function periodFor(d){
   const h=d.getHours()+d.getMinutes()/60;
-  if(h>=5&&h<9.5)return["MATIN",["agendaCard","weatherCard","metroCard"],12];
-  if(h>=9.5&&h<12)return["MATINÉE",["agendaCard","weatherCard","metroCard"],12];
-  if(h>=12&&h<14)return["MIDI",["weatherCard","agendaCard","metroCard"],12];
-  if(h>=14&&h<18)return["APRÈS-MIDI",["agendaCard","metroCard","weatherCard"],12];
-  if(h>=18&&h<22)return["SOIR",["metroCard","weatherCard","agendaCard"],12];
-  return["NUIT",["weatherCard","agendaCard"],60];
+  if(h>=5&&h<9.5)return["MATIN",["jour","trajet","meteo"],12];
+  if(h>=9.5&&h<12)return["MATINÉE",["jour","meteo","trajet"],12];
+  if(h>=12&&h<14)return["MIDI",["meteo","jour","trajet"],12];
+  if(h>=14&&h<18)return["APRÈS-MIDI",["jour","trajet","meteo"],12];
+  if(h>=18&&h<22)return["SOIR",["trajet","jour","meteo"],12];
+  return["NUIT",["meteo","jour"],60];
  }
  function updateSmartDisplay(){
   const now=new Date();
@@ -277,15 +361,15 @@
  function showScreen(){
   const [period,playlist]=periodFor(new Date());
   if(period!==currentPeriod){currentPeriod=period;screenIndex=0;}
-  /* Trajet imminent (cours dans <75 min ou fini depuis <90 min) : métro en premier */
-  const order=smartMode==="metro"?["metroCard",...playlist.filter(id=>id!=="metroCard")]:playlist;
-  const activeId=order[screenIndex%order.length];
-  screens.forEach(id=>$(id).classList.toggle("is-active",id===activeId));
+  /* Trajet imminent (cours dans <75 min ou fini depuis <90 min) : page trajet en premier */
+  const order=smartMode==="metro"?["trajet",...playlist.filter(pg=>pg!=="trajet")]:playlist;
+  const activePage=order[((screenIndex%order.length)+order.length)%order.length];
+  $("dashboard").dataset.page=activePage;
   document.body.classList.toggle("night",period==="NUIT");
   const counter=$("screenCounter");
-  if(counter)counter.textContent=(screenIndex%order.length+1)+" / "+order.length+" · "+(smartMode==="metro"?"TRAJET":period);
+  if(counter)counter.textContent=(((screenIndex%order.length)+order.length)%order.length+1)+" / "+order.length+" · "+(smartMode==="metro"?"TRAJET":period);
   const dots=$("dots");
-  if(dots)dots.innerHTML=order.map((_,i)=>'<span class="'+(i===screenIndex%order.length?"on":"")+'"></span>').join("");
+  if(dots)dots.innerHTML=order.map((_,i)=>'<span class="'+(i===(((screenIndex%order.length)+order.length)%order.length)?"on":"")+'"></span>').join("");
  }
  function rotateScreen(){
   if(Date.now()<pauseUntil)return;
@@ -346,7 +430,9 @@
   const geo=await fetch("https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(city)+"&count=1&language=fr&format=json").then(r=>r.json());
   if(!geo.results?.length)throw new Error("Ville introuvable");
   const p=geo.results[0];const w=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FParis`).then(r=>r.json());
-  const c=w.current;$("weather").textContent=Math.round(c.temperature_2m)+"°";$("weatherIcon").innerHTML=weatherIcon(c.weather_code);$("weatherDesc").textContent="Ressenti "+Math.round(c.apparent_temperature)+"° · "+weatherName(c.weather_code);
+  const c=w.current;$("weather").textContent=Math.round(c.temperature_2m)+"°";$("weatherIcon").innerHTML=weatherIcon(c.weather_code);
+   const hr=new Date().getHours();
+   $("weatherCard").dataset.cond=(hr>=22||hr<6)?"night":c.weather_code>=95?"storm":(c.weather_code>=71&&c.weather_code<=77)||c.weather_code===85||c.weather_code===86?"snow":(c.weather_code>=51&&c.weather_code<=67)||(c.weather_code>=80&&c.weather_code<=82)?"rain":c.weather_code>=1?"cloud":"sun";$("weatherDesc").textContent="Ressenti "+Math.round(c.apparent_temperature)+"° · "+weatherName(c.weather_code);
   $("weatherExtra").textContent="Max "+Math.round(w.daily.temperature_2m_max[0])+"° / Min "+Math.round(w.daily.temperature_2m_min[0])+"° · Vent "+Math.round(c.wind_speed_10m)+" km/h";
  }catch(e){$("weatherDesc").textContent="Météo indisponible : "+e.message;}}
 
@@ -418,6 +504,46 @@
   goView(1);
  });
  $("settings").classList.remove("hidden");
+
+ /* Prochains départs métro 10 (20 prochaines minutes), données PRIM via le cache Tracéo.
+    Repli sur l'écran Léon si la source ne répond pas. */
+ let metroPassages=[],metroFetchedAt=0;
+ async function loadMetro(){
+  try{
+   const r=await fetch("https://gotraceo.fr/api/widget/passages?line=line:IDFM:C01380&stop=stop_area:IDFM:71147");
+   if(!r.ok)throw new Error(r.status);
+   const d=await r.json();
+   if(!d.passages?.length)throw new Error("aucun passage");
+   metroPassages=d.passages;metroFetchedAt=Date.now();renderMetro();
+  }catch(e){
+   if(!metroPassages.length){
+    $("departures").style.display="none";
+    document.querySelector(".leon-wrap").style.display="flex";
+   }
+  }
+ }
+ function renderMetro(){
+  if(!metroPassages.length)return;
+  const now=Date.now();
+  const upcoming=metroPassages
+   .map(p=>({...p,at:new Date(p.expected||p.aimed).getTime()}))
+   .filter(p=>p.at>=now-60000&&p.at<=now+20*60000)
+   .sort((a,b)=>a.at-b.at);
+  const dirs=[...new Set(upcoming.map(p=>p.destination))];
+  const col=dest=>{
+   const rows=upcoming.filter(p=>p.destination===dest).map(p=>{
+    const min=Math.max(0,Math.round((p.at-now)/60000));
+    const label=p.atStop||min===0?"à quai":min+" <small>min</small>";
+    const time=new Date(p.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+    return '<div class="dep-row'+(min<=2?" soon":"")+'"><div class="dep-min">'+label+'</div><div class="dep-time">'+time+"</div></div>";
+   }).join("");
+   return '<div class="dep-col"><div class="dep-dest">→ <b>'+dest+"</b></div>"+(rows||'<div class="muted">Aucun départ</div>')+"</div>";
+  };
+  $("departures").innerHTML=
+   '<div class="dep-head"><span class="line-badge">10</span><span class="dep-station">Boulogne–Jean Jaurès</span></div>'+
+   '<div class="dep-cols">'+dirs.map(col).join("")+"</div>";
+ }
+ loadMetro();setInterval(loadMetro,60000);setInterval(renderMetro,15000);
  loadWeather();authChanged();$("lastUpdate").textContent="Météo actualisée automatiquement.";
  if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
  setInterval(()=>{loadWeather();if(session)loadCloud();},15*60*1000);
