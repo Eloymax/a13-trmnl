@@ -229,6 +229,15 @@
 
   .stock-spark{flex:0 0 auto}
   .stock-row{gap:16px}
+
+  /* Finitions d'après captures */
+  .paged #forecastCard .row-values{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .paged #forecastCard .value{font-size:28px}
+  .paged #airCard .row-values{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;align-content:center;flex:1}
+  .paged #airCard .value{font-size:28px}
+  .paged[data-page="jour"] #metroCard .dep-min{font-size:22px}
+  .paged[data-page="jour"] #metroCard .dep-row{padding:3px 0}
+  .paged[data-page="jour"] #weatherIcon{padding:8px}
   /* Animations météo */
   #weatherCard .weather-main{position:relative;z-index:1}
   #weatherFx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
