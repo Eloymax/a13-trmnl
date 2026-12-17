@@ -85,8 +85,7 @@
   /* ===== Plein écran / paysage : pages multi-infos façon mashup TRMNL ===== */
   body.fs{width:100dvw;height:100dvh;overflow:hidden}
   body.fs .toolbar,body.fs #settings,body.fs footer{display:none!important}
-  body.fs main,main.paged{margin:14px;width:calc(100dvw - 28px);height:calc(100dvh - 64px);touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
-  body.fs footer{display:block!important;height:50px;padding:14px 12px 0}
+  body.fs main,main.paged{margin:14px;width:calc(100dvw - 28px);height:calc(100dvh - 28px);touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
   .paged .card{display:none;min-height:0}
   .paged[data-page="jour"]{grid-template-columns:1.12fr .88fr;grid-template-rows:46% 54%;grid-template-areas:"agenda weather" "agenda metro"}
   .paged[data-page="trajet"]{grid-template-columns:1.3fr .7fr;grid-template-rows:1fr;grid-template-areas:"metro clock"}
@@ -410,7 +409,6 @@
     <div class="titlebar"><span>Bourse</span><span class="instance" id="stocksInstance">différé</span></div>
   </section>
 </main>
-<footer>TRMNL</footer>
 
 <section id="settings" class="hidden">
   <div class="section">Configuration</div>
