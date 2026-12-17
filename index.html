@@ -657,6 +657,13 @@
     .paged[data-page="reveil"] #weather,.paged[data-page="demain"] #weather{font-size:46px}
     .paged[data-page="reveil"] #weatherIcon,.paged[data-page="demain"] #weatherIcon{width:62px;height:62px;padding:9px}
   }
+
+  /* Page Trajet : métro en direct + temps de trajet domicile → lycée */
+  .paged[data-page="trajet"]{grid-template-columns:1.05fr .95fr;grid-template-rows:1fr;
+    grid-template-areas:"metro depart"}
+  .paged[data-page="trajet"] #metroCard{display:flex;grid-area:metro}
+  .paged[data-page="trajet"] #clockCard{display:none}
+  .paged[data-page="trajet"] #departCard{display:flex;grid-area:depart;justify-content:center}
 </style>
 </head>
 <body>
@@ -942,16 +949,22 @@
  tick();setInterval(tick,1000);
 
  /* ---------- Pages multi-infos selon l'heure ---------- */
- let smartMode="jour",screenIndex=0,currentPeriod="",rotateTimer=null,pauseUntil=0;
+ let smartMode="jour",screenIndex=0,currentPeriod="",rotateTimer=null,pauseUntil=0,manualUntil=0;
+ const ALL_PAGES=["reveil","matin","jour","trajet","meteo","horloge","ciel","bourse","demain","pause"];
  function periodFor(d){
   const h=d.getHours()+d.getMinutes()/60;
-  if(h>=5&&h<7)return["RÉVEIL",["reveil","meteo","jour"],180];
-  if(h>=7&&h<9)return["MATIN",["matin","jour","meteo","bourse","pause"],180];
-  if(h>=9&&h<12)return["MATINÉE",["jour","horloge","meteo","trajet"],180];
-  if(h>=12&&h<14)return["MIDI",["meteo","pause","jour","ciel"],180];
-  if(h>=14&&h<18)return["APRÈS-MIDI",["jour","trajet","bourse","meteo","horloge"],180];
-  if(h>=18&&h<22)return["SOIR",["trajet","demain","pause","bourse","ciel","meteo"],180];
-  return["NUIT",["horloge","ciel","pause","meteo"],180];
+  if(h>=5&&h<7)return["RÉVEIL","reveil"];
+  if(h>=7&&h<9)return["MATIN","matin"];
+  if(h>=9&&h<12)return["MATINÉE","jour"];
+  if(h>=12&&h<14)return["MIDI","meteo"];
+  if(h>=14&&h<18)return["APRÈS-MIDI","jour"];
+  if(h>=18&&h<22)return["SOIR","trajet"];
+  return["NUIT","horloge"];
+ }
+ function pageOrder(){
+  const [period,preferred]=periodFor(new Date());
+  const first=smartMode==="trajet"?"trajet":preferred;
+  return[period,[first,...ALL_PAGES.filter(pg=>pg!==first)]];
  }
  function updateSmartDisplay(){
   const now=new Date();
@@ -965,17 +978,17 @@
  }
  function showScreen(){
   if(document.body.classList.contains("playing")&&$("dashboard").dataset.page==="pause")return;
-  const [period,playlist]=periodFor(new Date());
-  if(period!==currentPeriod){currentPeriod=period;screenIndex=0;}
-  const order=smartMode==="trajet"?["trajet",...playlist.filter(p=>p!=="trajet")]:playlist;
+  const [period,order]=pageOrder();
+  if(period!==currentPeriod){currentPeriod=period;screenIndex=0;manualUntil=0;}
+  if(Date.now()>=manualUntil)screenIndex=0;
   const idx=((screenIndex%order.length)+order.length)%order.length;
   $("dashboard").dataset.page=order[idx];
   document.body.classList.toggle("night",period==="NUIT");
  }
  function scheduleRotation(){
   clearTimeout(rotateTimer);
-  rotateTimer=setTimeout(()=>{if(Date.now()>=pauseUntil&&!document.body.classList.contains("playing")){screenIndex++;showScreen();}scheduleRotation();},
-    periodFor(new Date())[2]*1000);
+  /* Retour à la page de l'heure après 30 s sans toucher */
+  rotateTimer=setTimeout(()=>{showScreen();scheduleRotation();},5000);
  }
  setInterval(updateSmartDisplay,60000);
  showScreen();scheduleRotation();
@@ -1007,7 +1020,7 @@
  document.addEventListener("fullscreenchange",()=>{
   if(!document.fullscreenElement&&document.body.classList.contains("fs"))exitFullscreen();});
  /* Glisser gauche/droite entre les pages, toucher pour la suivante */
- function goView(delta){screenIndex+=delta;pauseUntil=0;showScreen();scheduleRotation();}
+ function goView(delta){screenIndex+=delta;manualUntil=Date.now()+30000;showScreen();scheduleRotation();}
  let swipeStart=null,swipedAt=0;
  const dash=$("dashboard");
  dash.addEventListener("pointerdown",e=>{
