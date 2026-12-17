@@ -226,6 +226,9 @@
   /* Pas de bandeau sous l'écran */
   footer{display:none!important}
   .titlebar{display:none!important}
+
+  .stock-spark{flex:0 0 auto}
+  .stock-row{gap:16px}
   /* Animations météo */
   #weatherCard .weather-main{position:relative;z-index:1}
   #weatherFx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
@@ -847,12 +850,22 @@
     const r=await fetchViaRelays("https://query1.finance.yahoo.com/v8/finance/chart/"+
      encodeURIComponent(sym)+"?range=1d&interval=15m");
     if(!r)return null;
-    const meta=(await r.json())?.chart?.result?.[0]?.meta;
+    const result=(await r.json())?.chart?.result?.[0];
+    const meta=result?.meta;
     if(!meta||!isFinite(meta.regularMarketPrice))return null;
     const prev=meta.chartPreviousClose||meta.previousClose;
     const chg=isFinite(meta.regularMarketChangePercent)?meta.regularMarketChangePercent
      :(prev?(meta.regularMarketPrice-prev)/prev*100:0);
-    return '<div class="stock-row"><div class="stock-name">'+(STOCK_NAMES[sym.toUpperCase()]||sym)+
+    const closes=(result?.indicators?.quote?.[0]?.close||[]).filter(v=>isFinite(v));
+    let spark="";
+    if(closes.length>1){
+     const lo=Math.min(...closes),hi=Math.max(...closes),rg=(hi-lo)||1;
+     const pts=closes.map((v,i)=>(i/(closes.length-1)*96).toFixed(1)+","+(26-(v-lo)/rg*22).toFixed(1)).join(" ");
+     spark='<svg class="stock-spark" width="96" height="28" viewBox="0 0 96 28"><polyline points="'+pts+
+      '" fill="none" stroke="'+(chg>=0?"#1e7a3c":"#b3261e")+'" stroke-width="2"/></svg>';
+    }
+    return '<div class="stock-row"><div class="stock-name">'+(STOCK_NAMES[sym.toUpperCase()]||sym)+'</div>'+spark+
+     '<div class="stock-name" style="display:none">'+(STOCK_NAMES[sym.toUpperCase()]||sym)+
      '</div><div class="stock-price">'+meta.regularMarketPrice.toLocaleString("fr-FR",{maximumFractionDigits:2})+
      '</div><div class="stock-chg '+(chg>=0?"up":"down")+'">'+(chg>=0?"+":"")+
      chg.toFixed(2).replace(".",",")+" %</div></div>";
