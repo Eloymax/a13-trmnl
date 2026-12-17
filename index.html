@@ -111,6 +111,32 @@
   .paged #agendaEvents,.paged #taskList{overflow:hidden}
   body.night main{background:#e3e3de}
   body.night .card{opacity:.75}
+
+  /* Animations météo */
+  #weatherCard .weather-main{position:relative;z-index:1}
+  #weatherFx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+  #weatherFx span{position:absolute;display:block}
+  #weatherFx .drop{width:2px;height:16px;background:linear-gradient(transparent,#7d8a99);border-radius:2px;animation:wx-fall .8s linear infinite}
+  #weatherFx .flake{width:6px;height:6px;border-radius:50%;background:#c3ccd6;animation:wx-snow 4s linear infinite}
+  #weatherFx .star{width:3px;height:3px;border-radius:50%;background:#555;animation:wx-twinkle 2.4s ease-in-out infinite}
+  #weatherFx .puff{height:34px;border-radius:999px;background:rgba(160,160,152,.28);filter:blur(6px);animation:wx-drift 14s ease-in-out infinite alternate}
+  #weatherFx .rays{inset:-40%;background:repeating-conic-gradient(from 0deg at 78% 22%,rgba(190,170,90,.16) 0 6deg,transparent 6deg 18deg);animation:wx-spin 60s linear infinite}
+  #weatherFx .flash{inset:0;background:#fff;opacity:0;animation:wx-flash 5s linear infinite}
+  @keyframes wx-fall{from{transform:translateY(-24px)}to{transform:translateY(340px)}}
+  @keyframes wx-snow{from{transform:translate(0,-16px)}to{transform:translate(-26px,340px)}}
+  @keyframes wx-twinkle{0%,100%{opacity:.15}50%{opacity:.9}}
+  @keyframes wx-drift{from{transform:translateX(-30px)}to{transform:translateX(46px)}}
+  @keyframes wx-spin{to{transform:rotate(360deg)}}
+  @keyframes wx-flash{0%,92%,96%,100%{opacity:0}93%,95%{opacity:.55}}
+  /* Icône météo animée */
+  #weatherIcon .sun-rays{transform-box:fill-box;transform-origin:center;animation:wx-spin 26s linear infinite}
+  #weatherIcon .cloud-body{animation:wx-drift 5s ease-in-out infinite alternate}
+  #weatherIcon .rain-lines{animation:wx-rainicon .7s linear infinite}
+  #weatherIcon .snow-dots{animation:wx-snowicon 1.8s linear infinite}
+  #weatherIcon .bolt{animation:wx-flash 3.2s linear infinite}
+  @keyframes wx-rainicon{from{transform:translateY(-3px);opacity:.4}to{transform:translateY(4px);opacity:1}}
+  @keyframes wx-snowicon{from{transform:translateY(-3px)}to{transform:translateY(5px)}}
+  @media (prefers-reduced-motion:reduce){#weatherFx span,#weatherIcon *{animation:none!important}}
   @keyframes eink{0%{filter:invert(1)}45%{filter:invert(0)}}
   .paged .card{animation:eink .45s steps(2,end)}
   @media (prefers-reduced-motion:reduce){.paged .card{animation:none}}
@@ -134,7 +160,7 @@
     <div class="titlebar"><span>Horloge</span><span class="instance" id="clockInstance"></span></div>
   </section>
 
-  <section id="weatherCard" class="card">
+  <section id="weatherCard" class="card"><div id="weatherFx" aria-hidden="true"></div>
     <div class="weather-main">
       <div id="weatherIcon" aria-hidden="true"></div>
       <div class="meta">
@@ -434,20 +460,33 @@
 
  /* ---------- Météo détaillée ---------- */
  function weatherIcon(c){
-  const sun='<circle cx="50" cy="50" r="17" fill="none" stroke="#111" stroke-width="5"/><g stroke="#111" stroke-width="5" stroke-linecap="round"><path d="M50 8v10M50 82v10M8 50h10M82 50h10M20 20l7 7M73 73l7 7M80 20l-7 7M27 73l-7 7"/></g>';
-  const cloud='<path d="M30 78a16 16 0 0 1-2-31.8A24 24 0 0 1 74 38a18 18 0 0 1 12 16.6A15 15 0 0 1 74 78Z" fill="#b9b9b4" stroke="#111" stroke-width="4"/>';
+  const sun='<circle cx="50" cy="50" r="17" fill="none" stroke="#111" stroke-width="5"/><g class="sun-rays" stroke="#111" stroke-width="5" stroke-linecap="round"><path d="M50 8v10M50 82v10M8 50h10M82 50h10M20 20l7 7M73 73l7 7M80 20l-7 7M27 73l-7 7"/></g>';
+  const cloud='<path class="cloud-body" d="M30 78a16 16 0 0 1-2-31.8A24 24 0 0 1 74 38a18 18 0 0 1 12 16.6A15 15 0 0 1 74 78Z" fill="#b9b9b4" stroke="#111" stroke-width="4"/>';
   let inner=sun;
   if(c>=1&&c<=3)inner=cloud+(c===1?'<circle cx="76" cy="24" r="10" fill="none" stroke="#111" stroke-width="4"/>':'');
   else if(c===45||c===48)inner=cloud+'<g stroke="#111" stroke-width="4" stroke-linecap="round"><path d="M24 90h52M32 97h36"/></g>';
-  else if((c>=51&&c<=67)||(c>=80&&c<=82))inner=cloud+'<g stroke="#111" stroke-width="4" stroke-linecap="round"><path d="M34 86l-4 9M52 86l-4 9M70 86l-4 9"/></g>';
-  else if((c>=71&&c<=77)||c===85||c===86)inner=cloud+'<g fill="#111"><circle cx="34" cy="90" r="3.4"/><circle cx="52" cy="94" r="3.4"/><circle cx="70" cy="90" r="3.4"/></g>';
-  else if(c>=95)inner=cloud+'<path d="M54 80 42 98h9l-5 14 16-20h-9l6-12Z" fill="#111"/>';
+  else if((c>=51&&c<=67)||(c>=80&&c<=82))inner=cloud+'<g class="rain-lines" stroke="#111" stroke-width="4" stroke-linecap="round"><path d="M34 86l-4 9M52 86l-4 9M70 86l-4 9"/></g>';
+  else if((c>=71&&c<=77)||c===85||c===86)inner=cloud+'<g class="snow-dots" fill="#111"><circle cx="34" cy="90" r="3.4"/><circle cx="52" cy="94" r="3.4"/><circle cx="70" cy="90" r="3.4"/></g>';
+  else if(c>=95)inner=cloud+'<path class="bolt" d="M54 80 42 98h9l-5 14 16-20h-9l6-12Z" fill="#111"/>';
   return '<svg viewBox="0 0 100 110" role="img">'+inner+'</svg>';
  }
  $("weatherIcon").innerHTML=weatherIcon(0);
  function weatherName(c){if(c===0)return"Ensoleillé";if([1,2,3].includes(c))return"Nuageux";
   if([45,48].includes(c))return"Brouillard";if([51,53,55,61,63,65,80,81,82].includes(c))return"Pluie";
   if([71,73,75,77,85,86].includes(c))return"Neige";if([95,96,99].includes(c))return"Orage";return"Conditions variables";}
+
+ function weatherFx(cond){
+  const fx=$("weatherFx");fx.innerHTML="";
+  const add=(cls,n,style)=>{for(let i=0;i<n;i++){const el=document.createElement("span");
+   el.className=cls;Object.assign(el.style,style(i));fx.append(el);}};
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  if(cond==="sun")add("rays",1,()=>({}));
+  if(cond==="cloud"||cond==="fog")add("puff",5,i=>({left:rnd(-5,70)+"%",top:(12+i*17)+"%",width:rnd(90,170)+"px",animationDelay:(-i*2.6)+"s"}));
+  if(cond==="rain"||cond==="storm")add("drop",26,()=>({left:rnd(0,100)+"%",top:rnd(-12,0)+"%",animationDelay:(-Math.random()*.8)+"s",animationDuration:rnd(.55,.95)+"s"}));
+  if(cond==="storm")add("flash",1,()=>({}));
+  if(cond==="snow")add("flake",26,()=>({left:rnd(0,100)+"%",top:rnd(-8,0)+"%",animationDelay:(-Math.random()*4)+"s",animationDuration:rnd(3,5.5)+"s",opacity:rnd(.5,1)}));
+  if(cond==="night")add("star",34,()=>({left:rnd(0,100)+"%",top:rnd(0,85)+"%",animationDelay:(-Math.random()*2.4)+"s"}));
+ }
  async function loadWeather(){
   const city=settings.city||defaults.city;
   $("weatherCity").textContent=city;
@@ -461,6 +500,8 @@
    const c=w.current;
    $("weather").textContent=Math.round(c.temperature_2m)+"°";
    $("weatherIcon").innerHTML=weatherIcon(c.weather_code);
+   const hr=new Date().getHours();
+   weatherFx((hr>=22||hr<6)?"night":c.weather_code>=95?"storm":(c.weather_code>=71&&c.weather_code<=77)||c.weather_code===85||c.weather_code===86?"snow":(c.weather_code>=51&&c.weather_code<=67)||(c.weather_code>=80&&c.weather_code<=82)?"rain":c.weather_code===45||c.weather_code===48?"fog":c.weather_code>=1?"cloud":"sun");
    $("weatherDesc").textContent="Ressenti "+Math.round(c.apparent_temperature)+"° · "+weatherName(c.weather_code);
    $("weatherExtra").textContent="Max "+Math.round(w.daily.temperature_2m_max[0])+"° / Min "+
      Math.round(w.daily.temperature_2m_min[0])+"° · Vent "+Math.round(c.wind_speed_10m)+" km/h";
