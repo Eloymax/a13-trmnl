@@ -44,7 +44,7 @@
 <main id="dashboard">
   <section class="card"><div class="section">Météo · Boulogne-Billancourt</div><div id="weather" class="big">—°</div><div id="weatherDesc" class="muted">Chargement…</div><div id="weatherExtra" class="muted"></div></section>
   <section class="card"><div class="section">Transports</div><div id="transportLines"><span class="transport-line">Métro 9</span><span class="transport-line">Métro 10</span><span class="transport-line">T2</span></div><p class="muted">Les horaires et perturbations en direct seront activés à l’étape de connexion PRIM.</p></section>
-  <section class="card"><div class="section">Agenda</div><div id="agendaText" class="muted">Ajoute tes rendez-vous dans les réglages ou connecte ton calendrier à une prochaine étape.</div></section>
+  <section class="card wide"><div class="section">Agenda · 30 prochains jours</div><div id="agendaEvents" class="muted">Connecte-toi et ajoute un flux iCal dans les réglages.</div></section>
   <section class="card"><div class="section">À faire</div><div id="taskList"><div class="muted">Connecte-toi pour synchroniser tes tâches.</div></div></section>
   <section class="card"><div class="section">Actualités</div><div class="muted">Le bloc actualités sera activé après le paramétrage des sources.</div></section>
   <section class="card"><div class="section">Système</div><div id="systemStatus" class="muted">Application prête à configurer.</div><div id="lastUpdate" class="muted"></div></section>
@@ -66,7 +66,14 @@
   <div id="signedArea" class="hidden">
     <p id="signedAs" class="muted"></p>
     <label>Ville météo</label><input id="city" value="Boulogne-Billancourt">
-    <label>Événement à afficher (version initiale)</label><input id="eventText" placeholder="Ex. Révisions à 18 h">
+    <label>Événement à afficher (optionnel)</label><input id="eventText" placeholder="Ex. Révisions à 18 h">
+    <div class="section" style="margin-top:16px">Mes agendas iCal / ICS</div>
+    <p class="muted">Colle une adresse HTTPS iCal/ICS. Pour Google Agenda, utilise l'adresse secrète iCal. Le lien sera enregistré dans Supabase et ne sera pas ajouté au dépôt GitHub.</p>
+    <label>Nom de l'agenda</label><input id="feedName" placeholder="Ex. Google Agenda">
+    <label>Adresse du flux iCal / ICS</label><input id="feedUrl" type="url" placeholder="https://.../calendar.ics" autocomplete="off">
+    <button id="addFeedBtn" class="primary">Ajouter cet agenda</button>
+    <div id="feedList" class="muted" style="margin-top:10px">Aucun agenda chargé.</div>
+    <button id="refreshCalendarBtn" style="margin-top:8px">Actualiser les événements</button>
     <div class="row"><button id="saveSettingsBtn" class="primary">Enregistrer</button><button id="addTaskBtn">Ajouter une tâche</button></div>
     <label>Nouvelle tâche</label><input id="newTask" placeholder="Ex. Réviser les dérivées">
   </div>
@@ -110,11 +117,60 @@
   const {data,error}=await supabase.from("dashboard_settings").select("settings").eq("user_id",uid).maybeSingle();
   if(!error&&data&&data.settings)settings={...defaults,...data.settings};
   $("city").value=settings.city||defaults.city;$("eventText").value=settings.eventText||"";
-  $("agendaText").textContent=settings.eventText||"Aucun événement renseigné.";
+
   const {data:tasks,error:taskErr}=await supabase.from("tasks").select("id,title,done").eq("user_id",uid).order("created_at",{ascending:false}).limit(15);
   if(taskErr){$("taskList").textContent="Erreur de lecture des tâches : "+taskErr.message;}else renderTasks(tasks||[]);
   $("systemStatus").textContent="Synchronisé avec Supabase · "+session.user.email;
+  await loadFeeds();
+  await loadCalendarEvents();
  }
+
+ async function loadFeeds(){
+  if(!session)return;
+  const {data,error}=await supabase.from("calendar_feeds").select("id,name,enabled").order("created_at",{ascending:true});
+  const el=$("feedList");el.innerHTML="";
+  if(error){el.textContent="Erreur de lecture des agendas : "+error.message;return;}
+  if(!data?.length){el.textContent="Aucun agenda ajouté pour le moment.";return;}
+  data.forEach(feed=>{
+   const row=document.createElement("div");row.className="task";
+   const toggle=document.createElement("input");toggle.type="checkbox";toggle.checked=!!feed.enabled;toggle.style.width="auto";
+   toggle.onchange=async()=>{const {error}=await supabase.from("calendar_feeds").update({enabled:toggle.checked}).eq("id",feed.id);if(error)say(error.message);else await loadCalendarEvents();};
+   const name=document.createElement("span");name.textContent=feed.name;
+   const remove=document.createElement("button");remove.textContent="Supprimer";remove.onclick=async()=>{if(!confirm("Supprimer cet agenda ?"))return;const {error}=await supabase.from("calendar_feeds").delete().eq("id",feed.id);if(error)say(error.message);else{say("Agenda supprimé.");await loadFeeds();await loadCalendarEvents();}};
+   row.append(toggle,name,remove);el.append(row);
+  });
+ }
+ async function loadCalendarEvents(){
+  const el=$("agendaEvents");
+  if(!session){el.textContent="Connecte-toi pour afficher tes agendas.";return;}
+  el.textContent="Chargement des événements…";
+  try{
+   const {data,error}=await supabase.functions.invoke("calendar-events");
+   if(error)throw error;
+   const events=data?.events||[];
+   if(!events.length){el.textContent=data?.errors?.length?"Aucun événement récupéré. Vérifie les flux dans les réglages.":"Aucun événement prévu dans les 30 prochains jours.";return;}
+   el.innerHTML="";
+   events.slice(0,12).forEach(ev=>{
+    const row=document.createElement("div");row.className="task";
+    const when=document.createElement("strong");when.style.minWidth="105px";
+    when.textContent=new Date(ev.start).toLocaleDateString("fr-FR",{weekday:"short",day:"2-digit",month:"2-digit"})+" · "+new Date(ev.start).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+    const details=document.createElement("span");details.textContent=ev.title+(ev.location?" · "+ev.location:"")+" ("+ev.calendar+")";
+    row.append(when,details);el.append(row);
+   });
+   if(data?.errors?.length){const note=document.createElement("p");note.className="muted";note.textContent=data.errors.length+" flux n'ont pas pu être lus.";el.append(note);}
+  }catch(e){el.textContent="Impossible de charger l'agenda : "+(e.message||"erreur inconnue");}
+ }
+ $("addFeedBtn").onclick=async()=>{
+  if(!session){say("Connecte-toi d'abord.");return;}
+  const name=$("feedName").value.trim(),raw=$("feedUrl").value.trim();
+  if(!name||!raw){say("Renseigne le nom et l'adresse du flux.");return;}
+  let url=raw.replace(/^webcal:\/\//i,"https://");
+  try{const parsed=new URL(url);if(parsed.protocol!=="https:")throw new Error();}catch(_){say("L'adresse doit être une URL HTTPS valide (ou webcal://).");return;}
+  const {error}=await supabase.from("calendar_feeds").insert({user_id:session.user.id,name,feed_url:url,enabled:true});
+  if(error){say("Impossible d'ajouter l'agenda : "+error.message);return;}
+  $("feedName").value="";$("feedUrl").value="";say("Agenda ajouté.");await loadFeeds();await loadCalendarEvents();
+ };
+ $("refreshCalendarBtn").onclick=loadCalendarEvents;
  function renderTasks(tasks){const el=$("taskList");el.innerHTML="";
   if(!tasks.length){el.innerHTML='<div class="muted">Aucune tâche.</div>';return;}
   tasks.forEach(t=>{const div=document.createElement("div");div.className="task";const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!t.done;cb.style.width="auto";cb.onchange=async()=>{await supabase.from("tasks").update({done:cb.checked}).eq("id",t.id);await loadCloud();};const sp=document.createElement("span");sp.textContent=t.title;sp.className=t.done?"done":"";div.append(cb,sp);el.append(div);});
