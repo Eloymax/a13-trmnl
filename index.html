@@ -76,6 +76,26 @@
       footer{height:50px;padding:14px 12px 0}
       #screenCounter{display:block;position:fixed;right:26px;bottom:66px;font-size:11px;letter-spacing:1px;color:#666;z-index:2}
     }
+
+    /* Plein écran téléphone : une seule vue à la fois, cadre TRMNL conservé */
+    body.fs{width:100dvw;height:100dvh;overflow:hidden;background:#e8e8e5}
+    body.fs .toolbar,body.fs #settings{display:none!important}
+    body.fs main{width:calc(100dvw - 28px);height:calc(100dvh - 64px);max-width:none;margin:14px 14px 0;padding:0;display:block;overflow:hidden}
+    body.fs main>.screen-card{display:none;width:100%;height:100%;min-height:0;border:0;padding:30px 36px 0}
+    body.fs main>.screen-card::after{content:"";position:absolute;inset:9px;border:1px dotted #cfcfc9;pointer-events:none}
+    body.fs main>.screen-card.is-active{display:flex;flex-direction:column;animation:eink .45s steps(2,end)}
+    body.fs main>.screen-card .section{margin:auto 0 16px;padding:9px 14px;font-size:15px}
+    body.fs main>.screen-card #agendaEvents,body.fs main>.screen-card #taskList{overflow:hidden;font-size:17px}
+    body.fs #metroCard iframe{flex:1 1 auto;width:100%;height:auto!important;min-height:0;margin-bottom:14px}
+    body.fs #metroCard p{margin:0 0 12px;font-size:11px}
+    body.fs #classStatus{margin-bottom:10px}
+    body.fs .big{font-size:clamp(72px,15vh,120px)}
+    body.fs #weatherIcon{width:clamp(120px,34vh,190px);height:clamp(120px,34vh,190px)}
+    body.fs footer{height:50px;padding:14px 12px 0}
+    body.fs #screenCounter{display:block;position:fixed;right:26px;bottom:66px;font-size:11px;letter-spacing:1px;color:#666;z-index:2}
+    /* Nuit : écran assombri, comme un e-ink sans lumière */
+    body.night main{background:#e3e3de}
+    body.night main>.screen-card{opacity:.72}
     /* Flash de rafraîchissement e-ink au changement de vue */
     @keyframes eink{0%{filter:invert(1)}45%{filter:invert(0)}}
     @media (prefers-reduced-motion:reduce){main>.screen-card.is-active{animation:none}}
@@ -89,7 +109,7 @@
 <div class="toolbar">
   <button id="refreshBtn">Actualiser</button>
   <button id="settingsBtn">Réglages</button>
-  <button id="displayBtn">Mode écran</button>
+  <button id="displayBtn">Plein écran</button>
   <button id="logoutBtn" class="hidden">Déconnexion</button>
 </div>
 <main id="dashboard">
@@ -130,7 +150,7 @@
     <label>Nouvelle tâche</label><input id="newTask" placeholder="Ex. Réviser les dérivées">
   </div>
   <div id="appMessage" class="status"></div>
-  <p class="muted">Astuce : utilise le même compte sur les deux téléphones. Sur le A13, appuie sur « Mode écran » pour masquer les réglages.</p>
+  <p class="muted">Astuce : utilise le même compte sur les deux téléphones. Sur le A13, appuie sur « Plein écran » : une seule vue à la fois, selon l’heure de la journée. Touche l’écran pour passer à la vue suivante.</p>
 </section>
 <footer>TRMNL</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -144,7 +164,7 @@
  const savedUrl=localStorage.getItem("sb_url")||"", savedKey=localStorage.getItem("sb_key")||"";
  $("supabaseUrl").value=savedUrl; $("supabaseKey").value=savedKey;
  function tick(){const d=new Date();$("clock").textContent=d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});$("today").textContent=d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});}
- tick();setInterval(tick,15000);setInterval(updateSmartDisplay,60000);setInterval(rotateScreen,12000);
+ tick();setInterval(tick,15000);setInterval(updateSmartDisplay,60000);
  function initClient(){if(!window.supabase){say("Connexion Internet nécessaire pour initialiser Supabase.");return false;}
   const u=$("supabaseUrl").value.trim(),k=$("supabaseKey").value.trim();
   if(!u||!k){say("Renseigne l’URL et la Publishable key.");return false;}
@@ -192,8 +212,18 @@
    row.append(toggle,name,remove);el.append(row);
   });
  }
- let smartMode="agenda",screenIndex=0;
+ let smartMode="agenda",screenIndex=0,currentPeriod="",rotateTimer=null,pauseUntil=0;
  const screens=["metroCard","agendaCard","weatherCard","tasksCard","newsCard","systemCard"];
+ /* Playlist selon l'heure de la journée : [nom, vues dans l'ordre, secondes par vue] */
+ function periodFor(d){
+  const h=d.getHours()+d.getMinutes()/60;
+  if(h>=5&&h<9.5)return["MATIN",["agendaCard","weatherCard","metroCard","tasksCard"],12];
+  if(h>=9.5&&h<12)return["MATINÉE",["agendaCard","tasksCard","weatherCard"],12];
+  if(h>=12&&h<14)return["MIDI",["weatherCard","newsCard","agendaCard"],12];
+  if(h>=14&&h<18)return["APRÈS-MIDI",["tasksCard","agendaCard","metroCard","weatherCard"],12];
+  if(h>=18&&h<22)return["SOIR",["metroCard","tasksCard","newsCard","weatherCard"],12];
+  return["NUIT",["systemCard","weatherCard"],60];
+ }
  function updateSmartDisplay(){
   const now=new Date();
   const courses=cachedCalendarEvents.filter(ev=>(ev.calendar||"").trim().toLocaleLowerCase("fr-FR")==="cours");
@@ -210,14 +240,26 @@
   showScreen();
  }
  function showScreen(){
-  const order=smartMode==="metro"?screens:["agendaCard","weatherCard","tasksCard","newsCard","systemCard","metroCard"];
+  const [period,playlist]=periodFor(new Date());
+  if(period!==currentPeriod){currentPeriod=period;screenIndex=0;}
+  /* Trajet imminent (cours dans <75 min ou fini depuis <90 min) : métro en premier */
+  const order=smartMode==="metro"?["metroCard",...playlist.filter(id=>id!=="metroCard")]:playlist;
   const activeId=order[screenIndex%order.length];
   screens.forEach(id=>$(id).classList.toggle("is-active",id===activeId));
+  document.body.classList.toggle("night",period==="NUIT");
   const counter=$("screenCounter");
-  if(counter)counter.textContent=(screenIndex%order.length+1)+" / "+order.length+" · "+(smartMode==="metro"?"MODE TRAJET":"MODE JOURNÉE");
+  if(counter)counter.textContent=(screenIndex%order.length+1)+" / "+order.length+" · "+(smartMode==="metro"?"TRAJET":period);
  }
- function rotateScreen(){screenIndex++;showScreen();}
- showScreen();
+ function rotateScreen(){
+  if(Date.now()<pauseUntil)return;
+  screenIndex++;showScreen();
+ }
+ function scheduleRotation(){
+  clearTimeout(rotateTimer);
+  const seconds=periodFor(new Date())[2];
+  rotateTimer=setTimeout(()=>{rotateScreen();scheduleRotation();},seconds*1000);
+ }
+ showScreen();scheduleRotation();
  async function loadCalendarEvents(){
   const el=$("agendaEvents");
   if(!session){el.textContent="Connecte-toi pour afficher tes agendas.";return;}
@@ -286,7 +328,34 @@
  function weatherName(c){if(c===0)return"Ensoleillé";if([1,2,3].includes(c))return"Nuageux";if([45,48].includes(c))return"Brouillard";if([51,53,55,61,63,65,80,81,82].includes(c))return"Pluie";if([71,73,75,77,85,86].includes(c))return"Neige";if([95,96,99].includes(c))return"Orage";return"Conditions variables";}
  $("refreshBtn").onclick=async()=>{await loadWeather();await loadCloud();$("lastUpdate").textContent="Mis à jour à "+new Date().toLocaleTimeString("fr-FR");};
  $("settingsBtn").onclick=()=>$("settings").classList.toggle("hidden");
- $("displayBtn").onclick=()=>{$("settings").classList.add("hidden");document.querySelector(".toolbar").classList.toggle("hidden");};
+ let wakeLock=null;
+ async function keepAwake(){
+  try{wakeLock=await navigator.wakeLock?.request("screen");}catch(e){}
+ }
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&document.body.classList.contains("fs"))keepAwake();});
+ async function enterFullscreen(){
+  $("settings").classList.add("hidden");
+  document.body.classList.add("fs");
+  try{await document.documentElement.requestFullscreen({navigationUI:"hide"});}catch(e){}
+  try{await screen.orientation?.lock("landscape");}catch(e){}
+  keepAwake();showScreen();
+ }
+ function exitFullscreen(){
+  document.body.classList.remove("fs");
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  try{screen.orientation?.unlock();}catch(e){}
+  wakeLock?.release().catch(()=>{});wakeLock=null;
+ }
+ $("displayBtn").onclick=()=>document.body.classList.contains("fs")?exitFullscreen():enterFullscreen();
+ document.addEventListener("fullscreenchange",()=>{
+  if(!document.fullscreenElement&&document.body.classList.contains("fs"))exitFullscreen();
+ });
+ /* Toucher l'écran en plein écran : vue suivante, rotation en pause 1 minute */
+ $("dashboard").addEventListener("click",e=>{
+  if(!document.body.classList.contains("fs"))return;
+  if(e.target.closest("button,input,a,iframe,label"))return;
+  screenIndex++;pauseUntil=Date.now()+60000;showScreen();
+ });
  $("settings").classList.remove("hidden");
  loadWeather();authChanged();$("lastUpdate").textContent="Météo actualisée automatiquement.";
  if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
