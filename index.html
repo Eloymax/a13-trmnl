@@ -666,7 +666,9 @@
   const target="https://gotraceo.fr/api/widget/passages?line=line:IDFM:C01380&stop=stop_area:IDFM:71147";
   const urls=[target,
    "https://api.allorigins.win/raw?url="+encodeURIComponent(target),
-   "https://api.codetabs.com/v1/proxy/?quest="+encodeURIComponent(target)];
+   "https://api.codetabs.com/v1/proxy/?quest="+encodeURIComponent(target),
+   "https://corsproxy.io/?url="+encodeURIComponent(target),
+   "https://api.cors.lol/?url="+encodeURIComponent(target)];
   for(const url of urls){
    try{
     const r=await fetch(url);
