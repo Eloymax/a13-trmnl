@@ -246,6 +246,17 @@
   .stock-tile .stock-spark{width:100%;height:auto}
   .stock-tile .stock-price{font-size:24px}
   .stock-tile .stock-chg{text-align:left;min-width:0}
+
+  /* Page Matin 7h-9h : métro en grand, heure et premier cours */
+  .paged[data-page="matin"]{grid-template-columns:1.25fr .75fr;grid-template-rows:52% 48%;grid-template-areas:"metro clock" "metro agenda"}
+  .paged[data-page="matin"] #metroCard{display:flex;grid-area:metro}
+  .paged[data-page="matin"] #clockCard{display:flex;grid-area:clock}
+  .paged[data-page="matin"] #agendaCard{display:flex;grid-area:agenda}
+  .paged[data-page="matin"] .dep-min{font-size:clamp(36px,7vh,54px)}
+  .paged[data-page="matin"] .dep-row:nth-child(n+6){display:none}
+  .paged[data-page="matin"] #analog{width:min(24vh,130px)}
+  .paged[data-page="matin"] #clock{font-size:clamp(34px,6vh,50px)}
+  .paged[data-page="matin"] #agendaEvents>*:nth-child(n+2){display:none}
   /* Animations météo */
   #weatherCard .weather-main{position:relative;z-index:1}
   #weatherFx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
@@ -515,6 +526,7 @@
  let smartMode="jour",screenIndex=0,currentPeriod="",rotateTimer=null,pauseUntil=0;
  function periodFor(d){
   const h=d.getHours()+d.getMinutes()/60;
+  if(h>=7&&h<9)return["MATIN",["matin","jour","bourse","meteo","horloge","ciel"],45];
   if(h>=5&&h<9.5)return["MATIN",["jour","trajet","bourse","meteo","horloge","ciel"],45];
   if(h>=9.5&&h<12)return["MATINÉE",["jour","meteo","horloge","ciel","trajet"],45];
   if(h>=12&&h<14)return["MIDI",["meteo","jour","ciel","trajet","horloge"],45];
