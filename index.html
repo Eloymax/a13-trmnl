@@ -208,6 +208,20 @@
   .paged[data-page="jour"] .traffic{font-size:13px;padding:5px 9px;margin-top:6px}
   .paged[data-page="jour"] .dep-head{display:none}
   .paged[data-page="jour"] .dep-row:nth-of-type(n+4){display:none}
+
+  /* Corrections d'après captures : pas de cartes superposées, tout tient */
+  .paged[data-page="horloge"]{grid-template-rows:1fr;grid-template-areas:"clock calendar"}
+  .paged[data-page="horloge"] #infoCard{display:none}
+  .paged[data-page="meteo"] #infoCard{display:none}
+  .paged #forecastCard .value{font-size:32px}
+  .paged .hourly{padding-bottom:10px}
+  .paged .hourly div{padding:6px 2px}
+  .paged .hourly .t{font-size:20px}
+  .paged #airCard .value{font-size:32px}
+  .paged .dep-col{overflow:hidden}
+  .paged[data-page="jour"] .dep-row:nth-child(n+4){display:none}
+  .paged[data-page="trajet"] .dep-row:nth-child(n+5){display:none}
+  .traffic{flex-shrink:0}
   /* Animations météo */
   #weatherCard .weather-main{position:relative;z-index:1}
   #weatherFx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
