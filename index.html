@@ -28,14 +28,26 @@
     footer{text-align:center;padding:12px;color:#666;font-size:11px}
     @media(max-width:520px){main{grid-template-columns:1fr}.wide{grid-column:auto}.big{font-size:30px}}
     header{display:none}
+    /* Habillage e-paper inspiré des tableaux TRMNL */
+    body{background:#e9e9e4;color:#111;font-family:Arial,Helvetica,sans-serif}
+    .card{border:2px solid #111;border-radius:13px;background:#f8f8f4;padding:18px;box-shadow:3px 3px 0 #111}
+    .section{font-size:13px;letter-spacing:2px;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:14px}
+    .big{font-size:clamp(34px,6vw,64px);line-height:1}
+    .muted{color:#454545}
+    .task{padding:10px 0;border-bottom:1px dashed #888}
     @media (orientation:landscape) and (max-width:1000px){
-      body{width:100vw;height:100vh;overflow:hidden}
-      main{width:100vw;height:100vh;max-width:none;margin:0;padding:8px;display:grid;grid-template-columns:1fr;grid-template-rows:1fr;gap:0;overflow:hidden}
-      main>.card{grid-column:1;min-width:0;min-height:0;height:100%;overflow:auto}
-      main>.card:not(#metroCard){display:none}
-      #metroCard iframe{height:calc(100vh - 105px)!important}
+      body{width:100vw;height:100vh;overflow:hidden;background:#e9e9e4}
+      main{width:100vw;height:100vh;max-width:none;margin:0;padding:9px;display:block;overflow:hidden}
+      main>.screen-card{display:none;grid-column:auto;min-width:0;min-height:0;width:100%;height:100%;overflow:hidden}
+      main>.screen-card.is-active{display:flex;flex-direction:column}
+      main>.screen-card .section{flex:0 0 auto;font-size:15px;margin-bottom:10px}
+      main>.screen-card #agendaEvents,main>.screen-card #taskList{overflow:hidden}
+      #metroCard iframe{flex:1 1 auto;width:100%;height:calc(100vh - 95px)!important;min-height:0}
+      #metroCard p{margin:5px 0 0;font-size:10px}
       .toolbar{display:none}
+      #screenCounter{display:block}
     }
+    #screenCounter{display:none;text-align:right;font-size:10px;letter-spacing:1px;color:#555;margin-top:auto;padding-top:8px}
     @media(min-width:700px){main{grid-template-columns:repeat(3,minmax(0,1fr))}.wide{grid-column:span 2}}
   </style>
 </head>
@@ -51,12 +63,13 @@
   <button id="logoutBtn" class="hidden">Déconnexion</button>
 </div>
 <main id="dashboard">
-  <section class="card"><div class="section">Météo · Boulogne-Billancourt</div><div id="weather" class="big">—°</div><div id="weatherDesc" class="muted">Chargement…</div><div id="weatherExtra" class="muted"></div></section>
-  <section class="card metro-card" id="metroCard"><div class="section" id="metroHeading">Métro 10 · Boulogne–Jean Jaurès</div><div id="classStatus" class="muted">Détection de tes heures de cours…</div><iframe title="Départs métro 10 à Boulogne–Jean Jaurès" src="https://departs.leon.gp/screen/?screenId=metro&amp;stopId=fr-idf_IDFM:71147&amp;lineId=fr-idf_IDFM:C01380" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:420px;border:0;background:#fff"></iframe><p class="muted">Affichage fourni par <a href="https://departs.leon.gp/" target="_blank" rel="noopener">Léon</a>.</p></section>
-  <section class="card wide"><div class="section">Agenda · 30 prochains jours</div><div id="agendaEvents" class="muted">Connecte-toi et ajoute un flux iCal dans les réglages.</div></section>
-  <section class="card"><div class="section">À faire</div><div id="taskList"><div class="muted">Connecte-toi pour synchroniser tes tâches.</div></div></section>
-  <section class="card"><div class="section">Actualités</div><div class="muted">Le bloc actualités sera activé après le paramétrage des sources.</div></section>
-  <section class="card"><div class="section">Système</div><div id="systemStatus" class="muted">Application prête à configurer.</div><div id="lastUpdate" class="muted"></div></section>
+  <section id="weatherCard" class="card screen-card"><div class="section">Météo · Boulogne-Billancourt</div><div id="weather" class="big">—°</div><div id="weatherDesc" class="muted">Chargement…</div><div id="weatherExtra" class="muted"></div></section>
+  <section class="card metro-card screen-card" id="metroCard"><div class="section" id="metroHeading">Métro 10 · Boulogne–Jean Jaurès</div><div id="classStatus" class="muted">Détection de tes heures de cours…</div><iframe title="Départs métro 10 à Boulogne–Jean Jaurès" src="https://departs.leon.gp/screen/?screenId=metro&amp;stopId=fr-idf_IDFM:71147&amp;lineId=fr-idf_IDFM:C01380" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:420px;border:0;background:#fff"></iframe><p class="muted">Affichage fourni par <a href="https://departs.leon.gp/" target="_blank" rel="noopener">Léon</a>.</p></section>
+  <section id="agendaCard" class="card wide screen-card"><div class="section">Agenda · 30 prochains jours</div><div id="agendaEvents" class="muted">Connecte-toi et ajoute un flux iCal dans les réglages.</div></section>
+  <section id="tasksCard" class="card screen-card"><div class="section">À faire</div><div id="taskList"><div class="muted">Connecte-toi pour synchroniser tes tâches.</div></div></section>
+  <section id="newsCard" class="card screen-card"><div class="section">Actualités</div><div class="muted">Le bloc actualités sera activé après le paramétrage des sources.</div></section>
+  <section id="systemCard" class="card screen-card"><div class="section">Système</div><div id="systemStatus" class="muted">Application prête à configurer.</div><div id="lastUpdate" class="muted"></div></section>
+  <div id="screenCounter">1 / 6</div>
 </main>
 <section id="settings" class="card wide hidden" style="margin:12px;max-width:876px">
   <div class="section">Configuration</div>
@@ -101,7 +114,7 @@
  const savedUrl=localStorage.getItem("sb_url")||"", savedKey=localStorage.getItem("sb_key")||"";
  $("supabaseUrl").value=savedUrl; $("supabaseKey").value=savedKey;
  function tick(){const d=new Date();$("clock").textContent=d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});$("today").textContent=d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});}
- tick();setInterval(tick,15000);setInterval(updateSmartDisplay,60000);
+ tick();setInterval(tick,15000);setInterval(updateSmartDisplay,60000);setInterval(rotateScreen,12000);
  function initClient(){if(!window.supabase){say("Connexion Internet nécessaire pour initialiser Supabase.");return false;}
   const u=$("supabaseUrl").value.trim(),k=$("supabaseKey").value.trim();
   if(!u||!k){say("Renseigne l’URL et la Publishable key.");return false;}
@@ -149,19 +162,31 @@
    row.append(toggle,name,remove);el.append(row);
   });
  }
+ let smartMode="agenda",screenIndex=0;
+ const screens=["metroCard","agendaCard","weatherCard","tasksCard","newsCard","systemCard"];
  function updateSmartDisplay(){
   const now=new Date();
   const courses=cachedCalendarEvents.filter(ev=>(ev.calendar||"").trim().toLocaleLowerCase("fr-FR")==="cours");
   const upcoming=courses.filter(ev=>new Date(ev.start)>now && new Date(ev.start).toDateString()===now.toDateString()).sort((a,b)=>new Date(a.start)-new Date(b.start))[0];
   const recent=courses.filter(ev=>{const end=ev.end?new Date(ev.end):new Date(new Date(ev.start).getTime()+60*60000);return end<=now && now-end<=90*60000;}).sort((a,b)=>new Date(b.end||b.start)-new Date(a.end||a.start))[0];
   const active=courses.find(ev=>new Date(ev.start)<=now && (ev.end?new Date(ev.end):new Date(new Date(ev.start).getTime()+60*60000))>now);
-  let mode="agenda", message="Aucun trajet de cours imminent détecté.";
-  if(active){message="Cours en cours · "+active.title;}
-  else if(upcoming && new Date(upcoming.start)-now<=75*60000){mode="metro";message="Prochain cours à "+new Date(upcoming.start).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+" · départ métro";}
-  else if(recent){mode="metro";message="Fin des cours détectée · affichage du métro pour le retour.";}
-  $("classStatus").textContent=(mode==="metro"?"AFFICHAGE MÉTRO · ":"AFFICHAGE AGENDA · ")+message;
-  $("metroHeading").textContent="Métro 10 · Boulogne–Jean Jaurès";
+  smartMode=(upcoming && new Date(upcoming.start)-now<=75*60000)||recent?"metro":"agenda";
+  let message="Rotation des informations";
+  if(active)message="Cours en cours · "+active.title;
+  else if(upcoming && new Date(upcoming.start)-now<=75*60000)message="Prochain cours à "+new Date(upcoming.start).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+  else if(recent)message="Fin des cours détectée · trajet retour";
+  $("classStatus").textContent=message;
+  $("metroHeading").textContent="MÉTRO 10 / BOULOGNE–JEAN JAURÈS";
+  showScreen();
  }
+ function showScreen(){
+  const order=smartMode==="metro"?screens:["agendaCard","weatherCard","tasksCard","newsCard","systemCard","metroCard"];
+  const activeId=order[screenIndex%order.length];
+  screens.forEach(id=>$(id).classList.toggle("is-active",id===activeId));
+  const counter=$("screenCounter");
+  if(counter)counter.textContent=(screenIndex%order.length+1)+" / "+order.length+" · "+(smartMode==="metro"?"MODE TRAJET":"MODE JOURNÉE");
+ }
+ function rotateScreen(){screenIndex++;showScreen();}
  async function loadCalendarEvents(){
   const el=$("agendaEvents");
   if(!session){el.textContent="Connecte-toi pour afficher tes agendas.";return;}
