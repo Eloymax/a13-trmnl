@@ -816,6 +816,7 @@
   showScreen();
  }
  function showScreen(){
+  if(document.body.classList.contains("playing")&&$("dashboard").dataset.page==="pause")return;
   const [period,playlist]=periodFor(new Date());
   if(period!==currentPeriod){currentPeriod=period;screenIndex=0;}
   const order=smartMode==="trajet"?["trajet",...playlist.filter(p=>p!=="trajet")]:playlist;
@@ -825,7 +826,7 @@
  }
  function scheduleRotation(){
   clearTimeout(rotateTimer);
-  rotateTimer=setTimeout(()=>{if(Date.now()>=pauseUntil){screenIndex++;showScreen();}scheduleRotation();},
+  rotateTimer=setTimeout(()=>{if(Date.now()>=pauseUntil&&!document.body.classList.contains("playing")){screenIndex++;showScreen();}scheduleRotation();},
     periodFor(new Date())[2]*1000);
  }
  setInterval(updateSmartDisplay,60000);
@@ -1046,13 +1047,14 @@
   }catch(e){$("spotifyStatus").textContent="Connexion Spotify échouée, réessayez.";}
   loadNowPlaying();
  }
+ let wasPlaying=false,lastTrackId=null;
  async function loadNowPlaying(){
   const token=await spotifyAccess();
   if(!token){$("musicState").textContent="";return;}
   try{
    const r=await fetch("https://api.spotify.com/v1/me/player",
      {headers:{Authorization:"Bearer "+token}});
-   if(r.status===204){document.body.classList.remove("playing");
+   if(r.status===204){document.body.classList.remove("playing");wasPlaying=false;lastTrackId=null;
      $("musicTitle").textContent="Rien en cours";
      $("musicArtist").textContent="Lancez un titre sur Spotify";
      $("musicCover").style.display="none";$("musicBar").style.width="0%";
@@ -1067,6 +1069,8 @@
    const pct=item.duration_ms?Math.min(100,d.progress_ms/item.duration_ms*100):0;
    $("musicBar").style.width=pct+"%";
    document.body.classList.toggle("playing",!!d.is_playing);
+   if(d.is_playing&&(!wasPlaying||item.id!==lastTrackId))$("dashboard").dataset.page="pause";
+   wasPlaying=!!d.is_playing;lastTrackId=item.id;
    $("musicState").textContent=d.is_playing?"▶ En lecture":"⏸ En pause";
    const fmtMs=ms=>{const t=Math.floor(ms/1000);return Math.floor(t/60)+":"+String(t%60).padStart(2,"0");};
    $("musicTime").textContent=fmtMs(d.progress_ms||0)+" / "+fmtMs(item.duration_ms||0);
