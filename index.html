@@ -284,6 +284,92 @@
   @keyframes eink{0%{filter:invert(1)}45%{filter:invert(0)}}
   .paged .card{animation:eink .45s steps(2,end)}
   @media (prefers-reduced-motion:reduce){.paged .card{animation:none}}
+
+  /* ===== Galaxy A13 : 1080×2400, paysage bas (~800×360 CSS) et portrait ===== */
+  .paged .card{min-width:0;min-height:0}
+  .paged .row-values>*{min-width:0}
+  .paged .value,.paged .label{overflow-wrap:anywhere}
+  @media (orientation:landscape) and (max-width:1000px) and (max-height:450px){
+    body.fs main,main.paged{margin:8px;width:calc(100dvw - 16px);height:calc(100dvh - 16px)}
+    .paged .card{padding:14px 18px}
+    .paged .label{font-size:13px}
+    .paged .muted{font-size:13px}
+    .paged .item{padding:8px 0 8px 12px}
+    .paged .item-title{font-size:16px}
+    .paged .item-meta{font-size:12px}
+    .paged .pill{font-size:11px;padding:2px 7px}
+    .paged .dep-head{padding-bottom:6px;gap:9px}
+    .paged .line-badge{font-size:17px;padding:6px 9px}
+    .paged .dep-station{font-size:16px}
+    .paged .dep-dest{font-size:12px;margin-bottom:3px}
+    .paged .dep-dest b{font-size:14px}
+    .paged .dep-row{padding:5px 0;gap:10px}
+    .paged .dep-min{font-size:26px;min-width:2.4em}
+    .paged .dep-time{font-size:14px}
+    .paged .traffic{font-size:13px;padding:6px 9px;margin-top:7px}
+    .paged[data-page="jour"] #weatherIcon{width:72px;height:72px;padding:9px}
+    .paged[data-page="jour"] #weather{font-size:52px}
+    .paged[data-page="jour"] #metroCard .dep-min{font-size:21px}
+    .paged[data-page="jour"] #metroCard .dep-row{padding:3px 0}
+    .paged[data-page="meteo"] #weatherIcon{width:112px;height:112px;padding:16px}
+    .paged[data-page="meteo"] #weather{font-size:76px}
+    .paged .weather-main{gap:14px;padding-bottom:10px}
+    .paged .wx-stats{padding:8px 0 4px}
+    .paged .wx-stats .v{font-size:18px}
+    .paged .wx-stats .l{font-size:11px}
+    .paged #forecastCard .value{font-size:24px}
+    .paged .hourly{padding-bottom:4px}
+    .paged .hourly div{padding:4px 1px}
+    .paged .hourly .h{font-size:11px}
+    .paged .hourly .t{font-size:17px}
+    .paged #airCard .value{font-size:24px}
+    .paged #airCard .row-values{gap:8px 14px}
+    .paged #analog{width:min(24vh,110px)}
+    .paged #clock{font-size:34px}
+    .paged .clock-wrap{gap:8px;padding-bottom:6px}
+    .paged[data-page="horloge"] #analog{width:min(27vh,125px)}
+    .paged[data-page="horloge"] #clock{font-size:36px}
+    .paged .cal{gap:1px;padding-bottom:4px}
+    .paged .cal .day{font-size:14px;padding:2px 0}
+    .paged .cal .dow{font-size:11px;padding:2px 0}
+    .paged .sun-arc{height:48px}
+    .paged #sunCard .value{font-size:24px}
+    .paged #sunCard .row-values{padding:8px 0 2px!important;gap:18px}
+    .paged #moonBall{width:64px;height:64px}
+    .paged #moonPhase{font-size:26px}
+    .paged .moon-wrap{gap:16px;padding-bottom:6px}
+    .paged #infoCard .value{font-size:28px}
+    .paged #infoCard .row-values{gap:18px}
+    .paged .progress{height:28px;margin:12px 0 14px}
+    .paged #stocks{gap:10px}
+    .paged .stock-tile{padding:10px}
+    .paged .stock-tile .stock-name{font-size:14px}
+    .paged .stock-tile .stock-price{font-size:19px}
+    .paged .stock-tile .stock-chg{font-size:14px}
+    .paged[data-page="matin"] .dep-min{font-size:30px}
+    .paged[data-page="matin"] .dep-row:nth-child(n+5){display:none}
+    .paged[data-page="matin"] #analog{width:min(18vh,84px)}
+    .paged[data-page="matin"] #clock{font-size:32px}
+  }
+  @media (orientation:portrait) and (max-width:640px){
+    main{margin:10px}
+    .card{padding:18px 18px 14px;min-height:0}
+    .weather-main{gap:14px}
+    #weatherIcon{width:76px;height:76px;padding:11px}
+    #weather{font-size:64px}
+    .wx-stats .v{font-size:18px}
+    #forecastCard .value{font-size:22px}
+    .hourly .t{font-size:18px}
+    #airCard .value{font-size:24px}
+    #sunCard .value,#infoCard .value{font-size:24px}
+    #stocks{grid-template-columns:repeat(2,1fr);gap:10px}
+    .stock-tile{padding:12px}
+    .stock-tile .stock-price{font-size:21px}
+    #analog{width:120px}
+    #clock{font-size:52px}
+    .moon-wrap{gap:16px}
+    #moonBall{width:82px;height:82px}
+  }
 </style>
 </head>
 <body>
@@ -524,13 +610,13 @@
  let smartMode="jour",screenIndex=0,currentPeriod="",rotateTimer=null,pauseUntil=0;
  function periodFor(d){
   const h=d.getHours()+d.getMinutes()/60;
-  if(h>=7&&h<9)return["MATIN",["matin","jour","bourse","meteo","horloge","ciel"],45];
-  if(h>=5&&h<9.5)return["MATIN",["jour","trajet","bourse","meteo","horloge","ciel"],45];
-  if(h>=9.5&&h<12)return["MATINÉE",["jour","meteo","horloge","ciel","trajet"],45];
-  if(h>=12&&h<14)return["MIDI",["meteo","jour","ciel","trajet","horloge"],45];
-  if(h>=14&&h<18)return["APRÈS-MIDI",["jour","trajet","meteo","ciel","horloge"],45];
-  if(h>=18&&h<22)return["SOIR",["trajet","jour","bourse","meteo","horloge","ciel"],45];
-  return["NUIT",["horloge","meteo","ciel"],90];
+  if(h>=7&&h<9)return["MATIN",["matin","jour","bourse","meteo","horloge","ciel"],180];
+  if(h>=5&&h<9.5)return["MATIN",["jour","trajet","bourse","meteo","horloge","ciel"],180];
+  if(h>=9.5&&h<12)return["MATINÉE",["jour","meteo","horloge","ciel","trajet"],180];
+  if(h>=12&&h<14)return["MIDI",["meteo","jour","ciel","trajet","horloge"],180];
+  if(h>=14&&h<18)return["APRÈS-MIDI",["jour","trajet","meteo","ciel","horloge"],180];
+  if(h>=18&&h<22)return["SOIR",["trajet","jour","bourse","meteo","horloge","ciel"],180];
+  return["NUIT",["horloge","meteo","ciel"],180];
  }
  function updateSmartDisplay(){
   const now=new Date();
@@ -585,7 +671,7 @@
  document.addEventListener("fullscreenchange",()=>{
   if(!document.fullscreenElement&&document.body.classList.contains("fs"))exitFullscreen();});
  /* Glisser gauche/droite entre les pages, toucher pour la suivante */
- function goView(delta){screenIndex+=delta;pauseUntil=Date.now()+120000;showScreen();}
+ function goView(delta){screenIndex+=delta;pauseUntil=0;showScreen();scheduleRotation();}
  let swipeStart=null,swipedAt=0;
  const dash=$("dashboard");
  dash.addEventListener("pointerdown",e=>{
