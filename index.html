@@ -43,7 +43,7 @@
 </div>
 <main id="dashboard">
   <section class="card"><div class="section">Météo · Boulogne-Billancourt</div><div id="weather" class="big">—°</div><div id="weatherDesc" class="muted">Chargement…</div><div id="weatherExtra" class="muted"></div></section>
-  <section class="card"><div class="section">Transports</div><div id="transportLines"><span class="transport-line">Métro 9</span><span class="transport-line">Métro 10</span><span class="transport-line">T2</span></div><p class="muted">Les horaires et perturbations en direct seront activés à l’étape de connexion PRIM.</p></section>
+  <section class="card metro-card hidden" id="metroCard"><div class="section" id="metroHeading">Métro 10 · Boulogne–Jean Jaurès</div><div id="classStatus" class="muted">Détection de tes heures de cours…</div><iframe title="Départs métro 10 à Boulogne–Jean Jaurès" src="https://departs.leon.gp/screen/?screenId=metro&amp;stopId=fr-idf_IDFM:71147&amp;lineId=fr-idf_IDFM:C01380" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:420px;border:0;background:#fff"></iframe><p class="muted">Affichage fourni par <a href="https://departs.leon.gp/" target="_blank" rel="noopener">Léon</a>.</p></section>
   <section class="card wide"><div class="section">Agenda · 30 prochains jours</div><div id="agendaEvents" class="muted">Connecte-toi et ajoute un flux iCal dans les réglages.</div></section>
   <section class="card"><div class="section">À faire</div><div id="taskList"><div class="muted">Connecte-toi pour synchroniser tes tâches.</div></div></section>
   <section class="card"><div class="section">Actualités</div><div class="muted">Le bloc actualités sera activé après le paramétrage des sources.</div></section>
@@ -85,14 +85,14 @@
 <script>
 (() => {
  const $=id=>document.getElementById(id);
- let supabase=null, session=null, refreshTimer=null;
+ let supabase=null, session=null, refreshTimer=null, cachedCalendarEvents=[];
  const defaults={city:"Boulogne-Billancourt",eventText:"",refresh_minutes:15,theme:"monochrome"};
  let settings={...defaults};
  const say=t=>$("appMessage").textContent=t;
  const savedUrl=localStorage.getItem("sb_url")||"", savedKey=localStorage.getItem("sb_key")||"";
  $("supabaseUrl").value=savedUrl; $("supabaseKey").value=savedKey;
  function tick(){const d=new Date();$("clock").textContent=d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});$("today").textContent=d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});}
- tick();setInterval(tick,15000);
+ tick();setInterval(tick,15000);setInterval(updateSmartDisplay,60000);
  function initClient(){if(!window.supabase){say("Connexion Internet nécessaire pour initialiser Supabase.");return false;}
   const u=$("supabaseUrl").value.trim(),k=$("supabaseKey").value.trim();
   if(!u||!k){say("Renseigne l’URL et la Publishable key.");return false;}
@@ -140,6 +140,20 @@
    row.append(toggle,name,remove);el.append(row);
   });
  }
+ function updateSmartDisplay(){
+  const now=new Date();
+  const courses=cachedCalendarEvents.filter(ev=>(ev.calendar||"").trim().toLocaleLowerCase("fr-FR")==="cours");
+  const upcoming=courses.filter(ev=>new Date(ev.start)>now && new Date(ev.start).toDateString()===now.toDateString()).sort((a,b)=>new Date(a.start)-new Date(b.start))[0];
+  const recent=courses.filter(ev=>{const end=ev.end?new Date(ev.end):new Date(new Date(ev.start).getTime()+60*60000);return end<=now && now-end<=90*60000;}).sort((a,b)=>new Date(b.end||b.start)-new Date(a.end||a.start))[0];
+  const active=courses.find(ev=>new Date(ev.start)<=now && (ev.end?new Date(ev.end):new Date(new Date(ev.start).getTime()+60*60000))>now);
+  let mode="agenda", message="Aucun trajet de cours imminent détecté.";
+  if(active){message="Cours en cours · "+active.title;}
+  else if(upcoming && new Date(upcoming.start)-now<=75*60000){mode="metro";message="Prochain cours à "+new Date(upcoming.start).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+" · départ métro";}
+  else if(recent){mode="metro";message="Fin des cours détectée · affichage du métro pour le retour.";}
+  $("metroCard").classList.toggle("hidden",mode!=="metro");
+  $("classStatus").textContent=message;
+  $("metroHeading").textContent="Métro 10 · Boulogne–Jean Jaurès";
+ }
  async function loadCalendarEvents(){
   const el=$("agendaEvents");
   if(!session){el.textContent="Connecte-toi pour afficher tes agendas.";return;}
@@ -148,6 +162,8 @@
    const {data,error}=await supabase.functions.invoke("super-function");
    if(error)throw error;
    const events=data?.events||[];
+   cachedCalendarEvents=events;
+   updateSmartDisplay();
    if(!events.length){el.textContent=data?.errors?.length?"Aucun événement récupéré. Vérifie les flux dans les réglages.":"Aucun événement prévu dans les 30 prochains jours.";return;}
    el.innerHTML="";
    events.slice(0,12).forEach(ev=>{
