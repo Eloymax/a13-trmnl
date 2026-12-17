@@ -96,6 +96,42 @@
     /* Nuit : écran assombri, comme un e-ink sans lumière */
     body.night main{background:#e3e3de}
     body.night main>.screen-card{opacity:.72}
+
+
+    #agendaEvents .item-title{font-size:19px}
+    #agendaEvents .task{padding-top:14px;padding-bottom:14px}
+    body.fs #agendaEvents .item-title{font-size:clamp(22px,4.5vh,30px)}
+    body.fs #agendaEvents .item-meta{font-size:15px;margin-top:4px}
+    body.fs #agendaEvents .pill{font-size:14px;padding:4px 10px}
+    @media (orientation:landscape) and (max-width:1000px){
+      #agendaEvents .item-title{font-size:clamp(22px,4.5vh,30px)}
+      #agendaEvents .item-meta{font-size:15px}
+    }
+    /* Glisser (swipe) entre les vues, comme dans une appli */
+    body.fs main{touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+    @media (orientation:landscape) and (max-width:1000px){main{touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}}
+    /* Voile transparent sur Léon : le glisser marche aussi sur l'écran métro */
+    #metroCard .leon-wrap{position:relative;flex:1 1 auto;display:flex;min-height:0}
+    #metroCard .leon-shield{position:absolute;inset:0;z-index:1}
+    /* Points de pagination sous la vue, façon appli */
+    #dots{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:66px;gap:6px;z-index:2}
+    body.fs #dots{display:flex}
+    @media (orientation:landscape) and (max-width:1000px){#dots{display:flex}}
+    #dots span{width:7px;height:7px;border-radius:50%;background:#c9c9c3}
+    #dots span.on{background:#111}
+
+    /* Affichage épuré : rien sous les vues, aucun texte superflu */
+    .screen-card .section{display:none!important}
+    #screenCounter,#dots,footer{display:none!important}
+    main>.screen-card::after,body.fs main>.screen-card::after{display:none!important}
+    #metroCard p,#classStatus{display:none!important}
+    /* Léon : panneau seul, en couleurs, config du dessous masquée.
+       Le panneau Léon fait ~1,43:1 ; l'iframe est taillée à ce ratio,
+       donc la configuration sous le panneau n'apparaît jamais. */
+    #metroCard{padding:14px}
+    #metroCard .leon-wrap{flex:1 1 auto;align-items:center;justify-content:center;background:#fff;overflow:hidden}
+    #metroCard iframe{filter:none;width:min(100%,calc((100dvh - 150px)*1.43));height:auto!important;aspect-ratio:1.43;flex:0 0 auto;background:#fff}
+    @media (orientation:portrait){#metroCard iframe{width:100%}}
     /* Flash de rafraîchissement e-ink au changement de vue */
     @keyframes eink{0%{filter:invert(1)}45%{filter:invert(0)}}
     @media (prefers-reduced-motion:reduce){main>.screen-card.is-active{animation:none}}
@@ -114,12 +150,12 @@
 </div>
 <main id="dashboard">
   <section id="weatherCard" class="card screen-card"><div class="weather-main"><div id="weatherIcon" aria-hidden="true"></div><div class="meta"><div id="weather" class="big">—°</div><div id="weatherDesc" class="label">Chargement…</div><div id="weatherExtra" class="label"></div></div></div><div class="section">Météo · Boulogne-Billancourt</div></section>
-  <section class="card metro-card screen-card" id="metroCard"><div class="section" id="metroHeading">Métro 10 · Boulogne–Jean Jaurès</div><div id="classStatus" class="muted">Détection de tes heures de cours…</div><iframe title="Départs métro 10 à Boulogne–Jean Jaurès" src="https://departs.leon.gp/screen/?screenId=metro&amp;stopId=fr-idf_IDFM:71147&amp;lineId=fr-idf_IDFM:C01380" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:420px;border:0;background:#fff"></iframe><p class="muted">Affichage fourni par <a href="https://departs.leon.gp/" target="_blank" rel="noopener">Léon</a>.</p></section>
-  <section id="agendaCard" class="card wide screen-card"><div class="section">Agenda · 30 prochains jours</div><div id="agendaEvents" class="muted">Connecte-toi et ajoute un flux iCal dans les réglages.</div></section>
-  <section id="tasksCard" class="card screen-card"><div class="section">À faire</div><div id="taskList"><div class="muted">Connecte-toi pour synchroniser tes tâches.</div></div></section>
-  <section id="newsCard" class="card screen-card"><div class="section">Actualités</div><div class="muted">Le bloc actualités sera activé après le paramétrage des sources.</div></section>
-  <section id="systemCard" class="card screen-card"><div class="section">Système</div><div id="systemStatus" class="muted">Application prête à configurer.</div><div id="lastUpdate" class="muted"></div></section>
-  <div id="screenCounter">1 / 6</div>
+  <section class="card metro-card screen-card" id="metroCard"><div class="section" id="metroHeading">Métro 10 · Boulogne–Jean Jaurès</div><div id="classStatus" class="muted">Détection de tes heures de cours…</div><div class="leon-wrap"><iframe title="Départs métro 10 à Boulogne–Jean Jaurès" src="https://departs.leon.gp/screen/?screenId=metro&amp;stopId=fr-idf_IDFM:71147&amp;lineId=fr-idf_IDFM:C01380" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:420px;border:0;background:#fff"></iframe><div class="leon-shield" aria-hidden="true"></div></div><p class="muted">Affichage fourni par <a href="https://departs.leon.gp/" target="_blank" rel="noopener">Léon</a>.</p></section>
+  <section id="agendaCard" class="card wide screen-card"><div class="section">Agenda · 3 prochains événements</div><div id="agendaEvents" class="muted">Connecte-toi et ajoute un flux iCal dans les réglages.</div></section>
+  <section id="tasksCard" class="card screen-card" style="display:none"><div class="section">À faire</div><div id="taskList"><div class="muted">Connecte-toi pour synchroniser tes tâches.</div></div></section>
+  <section id="newsCard" class="card screen-card" style="display:none"><div class="section">Actualités</div><div class="muted">Le bloc actualités sera activé après le paramétrage des sources.</div></section>
+  <section id="systemCard" class="card screen-card" style="display:none"><div class="section">Système</div><div id="systemStatus" class="muted">Application prête à configurer.</div><div id="lastUpdate" class="muted"></div></section>
+  <div id="screenCounter">1 / 6</div><div id="dots" aria-hidden="true"></div>
 </main>
 <section id="settings" class="card wide hidden" style="margin:12px;max-width:876px">
   <div class="section">Configuration</div>
@@ -150,7 +186,7 @@
     <label>Nouvelle tâche</label><input id="newTask" placeholder="Ex. Réviser les dérivées">
   </div>
   <div id="appMessage" class="status"></div>
-  <p class="muted">Astuce : utilise le même compte sur les deux téléphones. Sur le A13, appuie sur « Plein écran » : une seule vue à la fois, selon l’heure de la journée. Touche l’écran pour passer à la vue suivante.</p>
+  <p class="muted">Astuce : utilise le même compte sur les deux téléphones. Sur le A13, appuie sur « Plein écran » : une seule vue à la fois, selon l’heure de la journée. Glisse à gauche ou à droite pour changer de vue, touche l’écran pour la suivante.</p>
 </section>
 <footer>TRMNL</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -217,12 +253,12 @@
  /* Playlist selon l'heure de la journée : [nom, vues dans l'ordre, secondes par vue] */
  function periodFor(d){
   const h=d.getHours()+d.getMinutes()/60;
-  if(h>=5&&h<9.5)return["MATIN",["agendaCard","weatherCard","metroCard","tasksCard"],12];
-  if(h>=9.5&&h<12)return["MATINÉE",["agendaCard","tasksCard","weatherCard"],12];
-  if(h>=12&&h<14)return["MIDI",["weatherCard","newsCard","agendaCard"],12];
-  if(h>=14&&h<18)return["APRÈS-MIDI",["tasksCard","agendaCard","metroCard","weatherCard"],12];
-  if(h>=18&&h<22)return["SOIR",["metroCard","tasksCard","newsCard","weatherCard"],12];
-  return["NUIT",["systemCard","weatherCard"],60];
+  if(h>=5&&h<9.5)return["MATIN",["agendaCard","weatherCard","metroCard"],12];
+  if(h>=9.5&&h<12)return["MATINÉE",["agendaCard","weatherCard","metroCard"],12];
+  if(h>=12&&h<14)return["MIDI",["weatherCard","agendaCard","metroCard"],12];
+  if(h>=14&&h<18)return["APRÈS-MIDI",["agendaCard","metroCard","weatherCard"],12];
+  if(h>=18&&h<22)return["SOIR",["metroCard","weatherCard","agendaCard"],12];
+  return["NUIT",["weatherCard","agendaCard"],60];
  }
  function updateSmartDisplay(){
   const now=new Date();
@@ -249,6 +285,8 @@
   document.body.classList.toggle("night",period==="NUIT");
   const counter=$("screenCounter");
   if(counter)counter.textContent=(screenIndex%order.length+1)+" / "+order.length+" · "+(smartMode==="metro"?"TRAJET":period);
+  const dots=$("dots");
+  if(dots)dots.innerHTML=order.map((_,i)=>'<span class="'+(i===screenIndex%order.length?"on":"")+'"></span>').join("");
  }
  function rotateScreen(){
   if(Date.now()<pauseUntil)return;
@@ -272,7 +310,7 @@
    updateSmartDisplay();
    if(!events.length){el.textContent=data?.errors?.length?"Aucun événement récupéré. Vérifie les flux dans les réglages.":"Aucun événement prévu dans les 30 prochains jours.";return;}
    el.innerHTML="";
-   events.slice(0,12).forEach(ev=>{
+   events.slice(0,3).forEach(ev=>{
     const row=document.createElement("div");row.className="task";
     const body=document.createElement("div");body.className="item-body";
     const title=document.createElement("div");title.className="item-title";title.textContent=ev.title;
@@ -350,11 +388,35 @@
  document.addEventListener("fullscreenchange",()=>{
   if(!document.fullscreenElement&&document.body.classList.contains("fs"))exitFullscreen();
  });
- /* Toucher l'écran en plein écran : vue suivante, rotation en pause 1 minute */
- $("dashboard").addEventListener("click",e=>{
-  if(!document.body.classList.contains("fs"))return;
-  if(e.target.closest("button,input,a,iframe,label"))return;
-  screenIndex++;pauseUntil=Date.now()+60000;showScreen();
+ /* Glisser gauche/droite pour changer de vue, toucher pour la suivante.
+    Actif en plein écran et en paysage (une vue à la fois). */
+ function oneViewMode(){
+  return document.body.classList.contains("fs")||
+   (matchMedia("(orientation:landscape) and (max-width:1000px)").matches);
+ }
+ function goView(delta){
+  screenIndex+=delta;pauseUntil=Date.now()+60000;showScreen();
+ }
+ let swipeStart=null,swipedAt=0;
+ const dash=$("dashboard");
+ dash.addEventListener("pointerdown",e=>{
+  if(!oneViewMode()||e.target.closest("button,input,a,label")){swipeStart=null;return;}
+  swipeStart={x:e.clientX,y:e.clientY,t:Date.now()};
+ });
+ dash.addEventListener("pointerup",e=>{
+  if(!swipeStart)return;
+  const dx=e.clientX-swipeStart.x,dy=e.clientY-swipeStart.y;
+  swipeStart=null;
+  if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.4){
+   swipedAt=Date.now();goView(dx<0?1:-1);
+  }
+ });
+ dash.addEventListener("pointercancel",()=>{swipeStart=null;});
+ dash.addEventListener("click",e=>{
+  if(!oneViewMode())return;
+  if(Date.now()-swipedAt<350)return; /* le glisser vient de changer de vue */
+  if(e.target.closest("button,input,a,label"))return;
+  goView(1);
  });
  $("settings").classList.remove("hidden");
  loadWeather();authChanged();$("lastUpdate").textContent="Météo actualisée automatiquement.";
